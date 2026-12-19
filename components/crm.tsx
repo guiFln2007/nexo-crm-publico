@@ -210,11 +210,13 @@ export default function CRM(){
      depois de abrir para o F5 não reabrir a ficha sozinho. */
   useEffect(()=>{
     if(!state)return;
-    const id=new URLSearchParams(window.location.search).get('lead');
-    if(!id)return;
-    if(state.deals.some(d=>d.id===id)){setPage('pipeline');setSelected(id);}
+    const ps=new URLSearchParams(window.location.search),id=ps.get('lead'),tela=ps.get('tela');
+    /* `?tela=forms`: o aviso de candidatura nova leva direto para os candidatos. */
+    if(!id&&tela!=='forms')return;
+    if(id&&state.deals.some(d=>d.id===id)){setPage('pipeline');setSelected(id);}
+    else if(tela==='forms'&&actor&&podeVerTela('forms',actor))setPage('forms');
     const limpo=new URL(window.location.href);
-    limpo.searchParams.delete('lead');
+    limpo.searchParams.delete('lead');limpo.searchParams.delete('tela');
     window.history.replaceState(null,'',limpo.pathname+limpo.search+limpo.hash);
   },[state]);
   const notify=(text:string,error=false,sound:'success'|'error'|'win'=error?'error':'success',desfazer?:()=>void)=>{if(sound==='win')experience.play('win');setNotice({text,error,desfazer});clearTimeout(noticeTimer.current);noticeTimer.current=setTimeout(()=>setNotice(null),desfazer?10000:5000);};

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Vagas de SDR e Closer | Processo seletivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>/*__ESTILO__*/</style>
+<style>
+  /* o que é só da /vagas; o resto é o estilo da /aplicacao, injetado acima */
+  .caso{margin:2px 0 18px;padding:14px 16px 14px 18px;border-left:2px solid rgba(150,175,240,.7);border-radius:0 12px 12px 0;background:linear-gradient(90deg,rgba(77,124,255,.10),rgba(77,124,255,.02));color:#e6e8ee;font-size:16px;line-height:1.55}
+  .outro{margin:-14px 0 24px}
+  .outro textarea{min-height:90px}
+  .field .err,.opts-err{font-size:13.5px}
+  .opts-err{color:var(--danger);margin:-16px 0 18px;display:none}
+  .opts-err.on{display:block}
+  .sending{display:none}
+  .lista-intro{list-style:none;display:grid;gap:12px;margin:0}
+  .lista-intro li{display:flex;gap:12px;color:#a9acb4;font-size:16px;line-height:1.55}
+  .lista-intro li::before{content:"";width:5px;height:5px;margin-top:10px;border-radius:50%;background:var(--silver);flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="progress" id="progress">
+    <div class="progress-top"><span id="stepLabel">Pergunta 1</span><span id="pct">0%</span></div>
+    <div class="bar"><i id="barFill"></i></div>
+  </div>
+  <div id="app"></div>
+</div>
+<div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Site<input id="site" name="site" tabindex="-1" autocomplete="off"></label></div>
+<footer>Ecossistema AXO · LT Academy</footer>
+
+<script>
+/* Servida pelo Nexo CRM em /vagas. Cada envio vira um candidato na base
+   Candidatos (POST /api/vagas), fora do pipeline. As perguntas vêm do servidor
+   (lib/vagas.ts), que valida o envio com a mesma lista. */
+const QUESTIONS = /*__PERGUNTAS__*/[];
+const ABRIU_EM = Date.now();
+const KEY = "nexo_vagas_v1";
+
+let A = {}, i = -1, sending = false;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.A) A = s.A; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ A })); } catch (e) {} };
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const el = h => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstChild; };
+
+const utm = (() => {
+  const p = new URLSearchParams(location.search), o = {};
+  ["utm_source","utm_medium","utm_campaign","utm_content","utm_term","ref"].forEach(k => { if (p.get(k)) o[k] = p.get(k); });
+  return o;
+})();
+
+const vagaDe = v => v === "SDR" ? "sdr" : v === "Closer" ? "closer" : null;
+function aplica(q){
+  if (q.vagas){ const v = vagaDe(A.vaga); if (!v || !q.vagas.includes(v)) return false; }
+  return (q.se || []).every(c => {
+    const v = typeof A[c.id] === "string" ? A[c.id] : "";
+    if (c.inicia !== undefined && !v.startsWith(c.inicia)) return false;
+    if (c.naoInicia !== undefined && (!v || v.startsWith(c.naoInicia))) return false;
+    return true;
+  });
+}
+const L = () => QUESTIONS.filter(aplica);
+
+const digits = s => { let d = (s || "").replace(/\D/g, ""); return d.length > 11 && d.startsWith("55") ? d.slice(2) : d; };
+const mask = s => { const d = digits(s).slice(0, 11); if (d.length < 3) return d; const n = d.length > 10 ? 7 : 6; return `(${d.slice(0,2)}) ${d.slice(2,n)}${d.length > n ? "-" + d.slice(n) : ""}`; };
+
+function check(q){
+  const v = A[q.id];
+  if (q.k === "many"){
+    if (!v || !v.length) return "Marque pelo menos uma opção.";
+    return q.outro && v.includes(q.outro) && !(A[q.id + "_outro"] || "").trim() ? "Explique qual é o outro." : "";
+  }
+  if (q.k === "one") return q.o.includes(v) ? "" : "Escolha uma opção.";
+  const s = (v || "").trim();
+  if (!s) return "Preencha este campo para continuar.";
+  if (q.id === "nome" && !/\S+\s+\S+/.test(s)) return "Digite nome e sobrenome.";
+  if (q.k === "tel" && !/^[1-9]{2}9?\d{8}$/.test(digits(s))) return "Digite o DDD e o número completo.";
+  if (q.k === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) return "Confira o e-mail digitado.";
+  if (q.min && s.length < q.min) return `Escreva um pouco mais (mínimo de ${q.min} caracteres).`;
+  return "";
+}
+
+function setProgress(){
+  const p = document.getElementById("progress"), lista = L();
+  document.body.classList.toggle("quiz", i >= 0 && i < lista.length);
+  if (i < 0 || i >= lista.length){ p.classList.remove("on"); return; }
+  p.classList.add("on");
+  const pct = Math.round(((i + 1) / lista.length) * 100);
+  document.getElementById("stepLabel").textContent = `Pergunta ${i + 1} de ${lista.length}`;
+  document.getElementById("pct").textContent = pct + "%";
+  document.getElementById("barFill").style.width = Math.max(pct, 4) + "%";
+}
+
+function render(){
+  setProgress();
+  app.innerHTML = "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (i < 0) return intro();
+  show();
+}
+
+function intro(){
+  const comecou = Object.keys(A).length > 0;
+  const s = el(`<section class="screen on intro">
+    <div class="brand-lock">
+      <img class="axo-logo" src="/marca-axo-2x.png" srcset="/marca-axo.png 1x, /marca-axo-2x.png 2x" alt="AXO" width="241" height="64">
+      <span class="axo-sep"></span>
+      <span class="axo-sub">LT Academy</span>
+    </div>
+    <span class="selo">Processo seletivo</span>
+    <h1>Vagas de SDR e Closer</h1>
+    <ul class="lista-intro">
+      <li>São até ${Math.max(...["sdr","closer"].map(v => QUESTIONS.filter(q => !q.vagas || q.vagas.includes(v)).length))} perguntas, uma por vez</li>
+      <li>Algumas simulam situações reais de venda</li>
+      <li>Suas respostas ficam salvas neste aparelho até o envio</li>
+    </ul>
+    <p class="t small aviso" style="margin-top:22px">Ao enviar, você autoriza o uso dos seus dados apenas neste processo seletivo.</p>
+    <div class="sticky-cta on"><div class="sticky-in"><button class="btn full" id="start">${comecou ? "Continuar candidatura" : "Começar candidatura"}</button></div></div>
+  </section>`);
+  app.appendChild(s);
+  s.querySelector("#start").onclick = () => { const n = L().findIndex(q => check(q)); i = n < 0 ? L().length - 1 : n; render(); };
+}
+
+function show(){
+  const lista = L(), q = lista[i], v = A[q.id], last = i === lista.length - 1;
+  const keys = "ABCDEFGH";
+  let campo = "";
+  if (q.o){
+    const ops = [...q.o, ...(q.none ? [q.none] : [])];
+    const marcado = o => q.k === "one" ? v === o : (v || []).includes(o);
+    campo = `<div class="opts" role="${q.k === "one" ? "radiogroup" : "group"}" aria-labelledby="t">${ops.map((o, j) =>
+      `<button type="button" class="opt ${marcado(o) ? "sel" : ""}" data-o="${esc(o)}" aria-pressed="${marcado(o)}"><span class="k">${keys[j]}</span>${esc(o)}</button>`).join("")}</div>
+      <p class="opts-err" id="e" role="alert"></p>
+      ${q.outro ? `<div class="field outro" id="ox" ${(v || []).includes(q.outro) ? "" : "hidden"}><textarea id="ot" aria-label="Explique" maxlength="500" placeholder="Explique">${esc(A[q.id + "_outro"] || "")}</textarea></div>` : ""}`;
+  } else if (q.k === "area"){
+    campo = `<div class="field" id="fw"><textarea id="f" aria-labelledby="t" maxlength="2000">${esc(v || "")}</textarea><div class="err" id="e" role="alert"></div></div>`;
+  } else {
+    const modo = q.k === "tel" ? ' inputmode="tel"' : q.k === "email" ? ' inputmode="email" autocapitalize="off"' : "";
+    campo = `<div class="field" id="fw"><input id="f" type="${q.k}"${modo} aria-labelledby="t" maxlength="200" placeholder="${esc(q.ph || "")}" autocomplete="${q.ac || "off"}" value="${esc(v || "")}"><div class="err" id="e" role="alert"></div></div>`;
+  }
+  const autoAvanca = q.k === "one";
+  const s = el(`<section class="screen on">
+    <h2 id="t" tabindex="-1">${esc(q.t)}</h2>
+    ${q.c ? `<p class="caso">${esc(q.c)}</p>` : ""}
+    ${q.h ? `<p class="hint">${esc(q.h)}</p>` : `<div style="height:22px"></div>`}
+    ${campo}
+    <div class="nav"><button class="back" id="back">← Voltar</button>${autoAvanca && !last ? "" : `<button class="btn${last ? " shine" : ""}" id="next">${last ? "Enviar candidatura" : "Continuar"}</button>`}</div>
+    <p class="sending" id="sending"></p>
+  </section>`);
+  app.appendChild(s);
+  const $ = sel => s.querySelector(sel);
+  const erro = m => { const e = $("#e"); e.textContent = m; if (q.o) e.classList.toggle("on", !!m); else $("#fw").classList.toggle("bad", !!m); };
+  const avancar = () => {
+    if (sending) return;
+    const m = check(q);
+    if (m){ erro(m); const f = $("#f"); if (f) f.focus(); return; }
+    if (last) return send();
+    i++; render();
+  };
+
+  const f = $("#f");
+  if (f){
+    f.focus();
+    f.oninput = () => { if (q.k === "tel" && f.selectionStart === f.value.length) f.value = mask(f.value); A[q.id] = f.value; save(); erro(""); };
+  } else {
+    $("#t").focus();
+    s.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      const o = b.dataset.o;
+      if (q.k === "one"){
+        A[q.id] = o;
+        s.querySelectorAll(".opt").forEach(x => { x.classList.toggle("sel", x === b); x.setAttribute("aria-pressed", x === b); });
+        save(); erro("");
+        if (!last) setTimeout(() => { i++; render(); }, 260);
+        return;
+      }
+      let sel = new Set(A[q.id] || []);
+      if (sel.has(o)) sel.delete(o);
+      else {
+        if (q.none) sel = new Set([...sel].filter(x => (x === q.none) === (o === q.none)));
+        sel.add(o);
+      }
+      A[q.id] = (q.o.concat(q.none ? [q.none] : [])).filter(x => sel.has(x));
+      s.querySelectorAll(".opt").forEach(x => { const on = sel.has(x.dataset.o); x.classList.toggle("sel", on); x.setAttribute("aria-pressed", on); });
+      if (q.outro){ const on = sel.has(q.outro); $("#ox").hidden = !on; if (on && o === q.outro) $("#ot").focus(); }
+      save(); erro("");
+    });
+    if (q.outro) $("#ot").oninput = e => { A[q.id + "_outro"] = e.target.value; save(); erro(""); };
+  }
+  $("#back").onclick = () => { if (sending) return; i--; render(); };
+  const n = $("#next"); if (n) n.onclick = avancar;
+  s.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && e.target.tagName === "INPUT"){ e.preventDefault(); avancar(); } });
+}
+
+async function send(){
+  const lista = L(), bad = lista.findIndex(q => check(q));
+  if (bad >= 0){ i = bad; return render(); }
+  const respostas = {};
+  lista.forEach(q => { respostas[q.id] = A[q.id]; if (q.outro && (A[q.id] || []).includes(q.outro)) respostas[q.id + "_outro"] = A[q.id + "_outro"]; });
+  sending = true;
+  const b = document.getElementById("next"), st = document.getElementById("sending");
+  b.disabled = true; b.textContent = "Enviando…";
+  try {
+    const r = await fetch("/api/vagas", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ respostas, utm, site: document.getElementById("site").value, t: Date.now() - ABRIU_EM }) });
+    if (!r.ok){ const j = await r.json().catch(() => ({})); throw new Error(j.error || ""); }
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    A = {}; sending = false; done();
+  } catch (e) {
+    sending = false; b.disabled = false; b.textContent = "Tentar novamente";
+    st.style.display = "block"; st.style.color = "var(--danger)";
+    st.textContent = e.message || "Não foi possível enviar. Confira sua internet e tente de novo. Suas respostas continuam salvas.";
+  }
+}
+
+function done(){
+  i = L().length;
+  setProgress();
+  app.innerHTML = "";
+  app.appendChild(el(`<section class="screen on">
+    <span class="selo">Candidatura enviada</span>
+    <h1 tabindex="-1">Obrigado por responder!</h1>
+    <p class="sub">Vamos analisar suas respostas. Caso faça sentido com o que estamos buscando, nosso time vai entrar em contato com você.</p>
+  </section>`));
+  app.querySelector("h1").focus();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+render();
+</script>
+</body>
+</html>
