@@ -9,6 +9,7 @@
 import { env } from "cloudflare:workers";
 import { avisoDoFormulario, lerEntrada, mesmoToken, quemAvisar } from "@/lib/formulario";
 import { gravarFormulario } from "@/lib/formulario-gravar";
+import { registrarResposta } from "@/lib/formularios-respostas";
 import { avisarPessoa, pushConfigurado } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,15 @@ export async function POST(request: Request) {
   const salvo = r.gravado;
 
   // ----- daqui para baixo nada pode derrubar a resposta: o lead já entrou -----
+  // O envio em si, para a tela Formulários. Página externa não tem score.
+  try {
+    await registrarResposta({
+      formulario: d.formulario || "Formulário externo", operacao: salvo.operacao, dealId: salvo.dealId,
+      nome: d.nome, email: d.email ?? null, telefone: d.telefone ?? null, instagram: d.instagram ?? null,
+      score: null, respostas: [], utm: {}, origem: d.origem ?? null,
+    });
+  } catch (e) { console.error("formulario_respostas:", e instanceof Error ? e.message : e); }
+
   let avisados = 0;
   if (pushConfigurado()) {
     const aviso = avisoDoFormulario(d, salvo.jaEra);

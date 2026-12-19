@@ -101,6 +101,7 @@ const ROTAS: [string, Tela][] = [
   // a aba Experimentos, nao o painel).
   ["/api/desempenho", "experiments"],
   ["/api/compradores", "compradores"],
+  ["/api/formularios", "forms"],
   ["/api/instagram/enviar", "inbox"],
   ["/api/ia", "admin"],
   ["/api/metricas", "metricas"],

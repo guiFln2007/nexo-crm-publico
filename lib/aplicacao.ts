@@ -20,6 +20,8 @@ export const OPERACAO_DA_APLICACAO = "Mentoria AdsBorba";
 export const ORIGEM_DA_APLICACAO = "Projeto 0 aos 100k";
 export const ETIQUETA_DA_APLICACAO = "Aplicação 0 aos 100k";
 export const CAMPO_SCORE = "Score 0 aos 100k";
+/** Quando a página `/aplicacao` foi ao ar (meia-noite de Brasília). */
+export const CRIADO_EM_DA_APLICACAO = "2026-12-19T03:00:00.000Z";
 
 type Opcao = { t: string; pts: number };
 export type Pergunta =

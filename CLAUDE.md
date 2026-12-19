@@ -43,6 +43,17 @@ mão na raiz sobe o worker e ele responde "Not found" em tudo. `APP_PUBLIC_HOST`
 precisa bater com o host publicado: sem isso o worker só responde
 `/api/webhooks/*`, que é a proteção que existe por causa do túnel.
 
+**Build com erro não publica, e o `npm start` local segura o `dist`.** Em
+19/12 um `npm start` esquecido travou o `dist` (EPERM): o build apagou os
+assets do cliente, falhou no meio, e o deploy encadeado num `grep` seguiu com
+o `dist` pela metade. O CRM abriu em branco para todo mundo (todo
+`/_next/static` 404). Antes de publicar: nenhum servidor local desta pasta de
+pé (o `node_modules` pode ser junção de outra pasta, então procure pela linha
+de comando `wrangler dev --config dist/...`), `rm -rf dist`, build com código de
+saída conferido, e depois do deploy abrir a página LOGADO e ver os assets 200.
+E não volte versão no escuro: o documento do CRM pode já estar no formato novo,
+e a versão antiga responde 500 em `/api/crm`.
+
 Sem R2 (não habilitado na conta): anexo de arquivo não funciona no publicado.
 
 ## Status, 21/11
