@@ -208,6 +208,26 @@
   .axo-sep{width:1px;height:16px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.35),transparent)}
   .axo-sub{font-family:Sora,Inter,sans-serif;font-size:10.5px;letter-spacing:.32em;text-transform:uppercase;color:var(--faint)}
   .yt-link{display:block;margin-top:6px;color:#c9cdd5;font-size:13.5px;text-underline-offset:3px}
+
+  /* abertura: logo oficial, selo, título e texto com respiro */
+  .brand-lock{gap:16px;margin-bottom:40px;opacity:1}
+  .axo-logo{display:block;height:40px;width:auto;image-rendering:auto}
+  .axo-sep{height:26px}
+  .axo-sub{font-size:11.5px;letter-spacing:.3em;color:#a4a8b1}
+  .selo{display:inline-flex;align-items:center;gap:9px;padding:7px 14px 7px 12px;border:1px solid rgba(120,150,230,.35);border-radius:999px;background:rgba(77,124,255,.08);font-family:Sora,Inter,sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#cdd6f2;margin-bottom:22px}
+  .selo::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px 1px rgba(77,124,255,.8)}
+  .intro h1{font-size:clamp(34px,7vw,48px);letter-spacing:-.02em;margin-bottom:26px}
+  .intro-texto{display:grid;gap:16px}
+  .intro .intro-texto p.t{margin:0;max-width:56ch;color:#a9acb4}
+  .intro .intro-texto p.t strong{color:#fff;font-weight:600}
+  .intro blockquote{margin:30px 0 22px;padding:16px 18px 16px 20px;border-left:2px solid rgba(150,175,240,.7);border-radius:0 12px 12px 0;background:linear-gradient(90deg,rgba(77,124,255,.10),rgba(77,124,255,.02));color:#e6e8ee;font-style:normal;font-size:16px;line-height:1.6}
+  .intro p.t.aviso{font-size:14px;line-height:1.6;color:#80848d;max-width:56ch;margin:0}
+  .intro{padding-bottom:150px}
+  @media (min-width:600px){
+    .axo-logo{height:48px}
+    .intro-texto{gap:18px}
+    .intro blockquote{font-size:17px;padding:18px 22px 18px 24px}
+  }
 </style>
 </head>
 <body>
@@ -278,28 +298,19 @@ function render(){
 function renderIntro(){
   const s = el(`<section class="screen on intro">
     <div class="brand-lock">
-      <svg class="axo-emblem" viewBox="0 0 40 40" aria-hidden="true">
-        <defs>
-          <linearGradient id="axoMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#c9cdd5"/><stop offset="1" stop-color="#7d828d"/></linearGradient>
-          <radialGradient id="axoGlow"><stop offset="0" stop-color="#cfe0ff"/><stop offset=".45" stop-color="#4d7cff"/><stop offset="1" stop-color="#4d7cff" stop-opacity="0"/></radialGradient>
-        </defs>
-        <circle cx="20" cy="20" r="18.5" fill="none" stroke="url(#axoMetal)" stroke-width="1" opacity=".55"/>
-        <path d="M12.5 27.5 20 11l7.5 16.5" fill="none" stroke="url(#axoMetal)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <ellipse cx="20" cy="22" rx="15" ry="5.2" fill="none" stroke="url(#axoMetal)" stroke-width="1" opacity=".8" transform="rotate(-16 20 22)"/>
-        <circle cx="33.2" cy="18.1" r="3.2" fill="url(#axoGlow)"/>
-        <circle cx="33.2" cy="18.1" r="1.2" fill="#fff"/>
-      </svg>
-      <span class="axo-word">AXO</span>
+      <img class="axo-logo" src="/marca-axo-2x.png" srcset="/marca-axo.png 1x, /marca-axo-2x.png 2x" alt="AXO" width="241" height="64">
       <span class="axo-sep"></span>
-      <span class="axo-sub">Formação LT</span>
+      <span class="axo-sub">LT Academy</span>
     </div>
-    <span class="eyebrow">Processo seletivo</span>
+    <span class="selo">Processo seletivo</span>
     <h1>Projeto 0 aos 100K</h1>
-    <p class="t">O ponto de partida do <strong>ecossistema da Formação LT</strong>: implementação do zero aos primeiros 100 mil, <strong>junto comigo e com direcionamento</strong>.</p>
-    <p class="t"><strong>Aqui não tem atalho, tem processo.</strong> Da pesquisa de mercado à escala, com etapas claras e os criativos das nossas operações como referência, <strong>junto comigo direto na sua operação</strong>.</p>
-    <p class="t">O próximo passo dentro do ecossistema é <strong>se tornar sócio</strong>.</p>
-    <blockquote>Sou seletivo com quem entra. Só aplique se você estiver realmente decidido que essa é a hora de focar 100% no projeto.</blockquote>
-    <p class="t small"><strong>Responda com sinceridade:</strong> tudo é validado numa conversa comigo. Leva menos de 2 minutos.</p>
+    <div class="intro-texto">
+      <p class="t">O Projeto 0 aos 100K é o programa de implementação da LT Academy: <strong>do zero aos primeiros 100 mil</strong>, junto comigo e com direcionamento individual.</p>
+      <p class="t">Você passa por todas as etapas com passo a passo claro: instalação e automação, uso de IA, mineração de ofertas e escala. E acompanha de perto a minha operação e os criativos que rodam nela, aplicados direto na sua.</p>
+      <p class="t">Depois do acompanhamento, o próximo passo dentro do ecossistema é <strong>se tornar sócio</strong>.</p>
+    </div>
+    <blockquote>Sou seletivo com quem entra, porque o projeto exige muito do meu tempo. Só aplique se você decidiu que agora é a hora de focar 100% no projeto e no seu objetivo.</blockquote>
+    <p class="t small aviso">Responda com sinceridade. Se você se qualificar, eu te chamo individualmente para conversar. Se as respostas não baterem com a conversa, você fica de fora do projeto.</p>
     <div class="sticky-cta on" id="stickyCta"><div class="sticky-in"><button class="btn full" id="start">Iniciar aplicação</button></div></div>
   </section>`);
   app.appendChild(s);
