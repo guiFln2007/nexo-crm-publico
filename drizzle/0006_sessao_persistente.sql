@@ -1,0 +1,14 @@
+-- "Manter conectado neste aparelho".
+--
+-- A sessão passa a ter duas vidas, e a coluna é o que separa as duas:
+--
+--   persistente = 1  sessão LONGA e DESLIZANTE. Vale 90 dias, e cada uso
+--                    empurra o vencimento para 90 dias à frente — então ela só
+--                    morre depois de 90 dias SEM ABRIR. O cookie vai com
+--                    `Max-Age`, que é o que o faz sobreviver a fechar o app.
+--   persistente = 0  sessão curta: 12 horas no banco, e o cookie vai SEM
+--                    `Max-Age`, então o navegador o descarta ao fechar.
+--
+-- Quem já estava logado continua como estava (DEFAULT 0): a sessão atual dura
+-- o que falta dela, e o "manter conectado" vale do próximo login em diante.
+ALTER TABLE sessions ADD COLUMN persistente INTEGER NOT NULL DEFAULT 0;

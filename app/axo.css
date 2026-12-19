@@ -1,0 +1,285 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Obsidian Chrome — a identidade AXO sobre o Nexo CRM.
+
+   "Preto e prata. Azul só como luz."  (DESIGN-AXO.md)
+
+   As três regras, que é o que decide cada valor daqui:
+     1. a base é PRETA e neutra. Nada de escuro-quente, nada de navy;
+     2. acabamento é PRATA/CROMO. Superfície de objeto vira metal;
+     3. AZUL é só LUZ — foco, estado, "ao vivo", halo. NUNCA fundo de área,
+        nunca texto corrido, nunca superfície.
+   E a quarta, que é critério de desempate: legibilidade antes de estética.
+
+   POR QUE ESTE ARQUIVO EXISTE, EM VEZ DE EDITAR O `orbital.css`
+
+   O `orbital.css` redefine `.app` inteiro e é quem venceu até aqui — trocar
+   cor só no `globals.css` não muda nada na tela, e isso já custou uma leva de
+   paleta que subiu e não apareceu. Em vez de reescrever 112 linhas minificadas
+   e arriscar derrubar um seletor, esta camada entra DEPOIS e troca só os
+   VALORES dos tokens que já existem. Nenhuma tela precisa mudar — é a mesma
+   decisão registrada no `tokens.css` do Conteúdo Automático.
+
+   Mantém os nomes do Nexo (`--panel`, `--side`, `--blue`…) de propósito: são
+   eles que os 20 arquivos de CSS citam.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* Esta cor aparece ATRÁS da barra de status do iPhone instalado
+   (`viewport-fit=cover`) e no repique da rolagem. Preto puro, como o `--bg`. */
+:root { background: #000; color: #f2f3f5; color-scheme: dark; }
+
+.app {
+  /* --- a base, preta e neutra ------------------------------------------- */
+  --bg: #000;
+  --side: rgba(10, 11, 14, 0.72);        /* --surface do DESIGN-AXO */
+  --panel: rgba(10, 11, 14, 0.72);
+  --panel-hover: rgba(255, 255, 255, 0.05);
+  --input: #06070a;
+
+  /* --- texto ------------------------------------------------------------ */
+  --text: #f2f3f5;
+  --secondary: #a3a8b3;
+  --muted: #868b96;
+
+  /* --- bordas ----------------------------------------------------------- */
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.14);
+
+  /* --- o azul, que é LUZ ------------------------------------------------ */
+  --light: #7fa6ff;
+  --blue: #7fa6ff;
+  --light-glow: rgba(90, 140, 255, 0.85);
+  --soft-blue: rgba(127, 166, 255, 0.12);
+
+  /* --- o metal ---------------------------------------------------------- */
+  --chrome: linear-gradient(180deg, #ffffff 0%, #d9dce1 46%, #aeb3bb 54%, #eef0f3 100%);
+
+  --shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+  --overlay: rgba(0, 0, 0, 0.78);
+  --glass: linear-gradient(130deg, rgba(14, 16, 20, 0.82), rgba(8, 9, 12, 0.88) 55%, rgba(10, 11, 14, 0.84));
+  --glass-border: rgba(255, 255, 255, 0.08);
+
+  /* O brilho azul fica, mas como LUZ: duas fontes fracas nos cantos, não
+     uma lavagem de cor. Em 0,29 de alfa aquilo era fundo azul, que a regra 3
+     proíbe. */
+  --brilho-um: rgba(90, 140, 255, 0.10);
+  --brilho-dois: rgba(90, 140, 255, 0.06);
+
+  background:
+    radial-gradient(ellipse 900px 700px at 0% 0%, var(--brilho-um), transparent 60%),
+    radial-gradient(ellipse 820px 640px at 100% 100%, var(--brilho-dois), transparent 60%),
+    #000;
+  background-attachment: fixed;
+}
+
+/* O tema claro continua existindo, e nele a luz azul some: azul sobre fundo
+   claro vira sujeira (está escrito assim no DESIGN-AXO). */
+.app.light {
+  --bg: #f4f5f7;
+  --side: #ffffff;
+  --panel: #ffffff;
+  --panel-hover: #eef0f3;
+  --input: #ffffff;
+  --text: #15171c;
+  --secondary: #4a505c;
+  --muted: #6c7380;
+  --line: rgba(0, 0, 0, 0.10);
+  --line-2: rgba(0, 0, 0, 0.16);
+  --blue: #2f5fd0;
+  --light: #2f5fd0;
+  --soft-blue: rgba(47, 95, 208, 0.10);
+  --glass: linear-gradient(130deg, rgba(255, 255, 255, 0.96), rgba(246, 247, 249, 0.96));
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --brilho-um: transparent;
+  --brilho-dois: transparent;
+  --shadow: 0 16px 48px rgba(20, 24, 33, 0.10);
+  background: #f4f5f7;
+}
+
+/* ─── tipografia ──────────────────────────────────────────────────────────
+   Sora nos títulos, Inter no texto. É a pilha da LT Academy, que o
+   DESIGN-AXO aponta como a origem da identidade. Os seletores abaixo são os
+   mesmos que pediam Manrope e DM Sans. */
+.app, .boot, body, button, input, select, textarea {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+h1, h2, h3,
+.brand strong,
+.metric-value,
+.donut strong,
+.chart-heading > strong,
+.task-stats b,
+.drawer-identity h2,
+.drawer-identity > strong,
+.insight-card h3,
+.empty h3,
+.modal-header h2,
+.logo-mark {
+  font-family: Sora, 'Inter', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Números em tabela não dançam quando o valor muda. */
+.metric-value, .financial-strip strong, td.number, .legend-row b { font-variant-numeric: tabular-nums; }
+
+/* ─── o azul é luz: foco e seleção ───────────────────────────────────────── */
+::selection { background: rgba(127, 166, 255, 0.35); }
+:focus-visible {
+  outline: 2px solid rgba(127, 166, 255, 0.7);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ─── cromo: o botão principal é METAL, não azul chapado ─────────────────── */
+.app .btn.primary {
+  background: var(--chrome);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #0b0c0f;
+  font-weight: 700;
+  text-shadow: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) inset, 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+.app .btn.primary:hover { filter: brightness(1.06); background: var(--chrome); }
+.app .btn.primary:active { filter: brightness(0.96); }
+
+/* O item ativo do menu: a luz azul marca onde você está, sem virar área de
+   cor — uma barra fina acesa e um fundo quase imperceptível. */
+.app .nav-item.active {
+  background: rgba(127, 166, 255, 0.09);
+  color: #cddcff;
+  position: relative;
+}
+.app .nav-item.active::before {
+  content: '';
+  position: absolute;
+  inset: 6px auto 6px 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--light);
+  box-shadow: 0 0 10px var(--light-glow);
+}
+.app .nav-item.active svg { color: var(--light); }
+
+/* Selos e pílulas: prata por padrão; cor só onde ela informa (ok, atenção,
+   erro), e nunca como enfeite. */
+.app .badge { background: rgba(255, 255, 255, 0.06); color: var(--secondary); }
+.app .badge.green { background: rgba(104, 211, 164, 0.10); color: #7fd3ab; }
+.app .badge.red { background: rgba(240, 126, 142, 0.10); color: #f0909e; }
+.app .badge.orange { background: rgba(230, 184, 110, 0.10); color: #e6bd7e; }
+.app .badge.purple,
+.app .badge.gray { background: rgba(255, 255, 255, 0.06); color: var(--secondary); }
+
+/* Painéis e cards: vidro escuro sobre preto, com a borda de 8% do branco. */
+.app .panel, .app .metric, .app .filter-group, .app .financial-strip,
+.app .insight-card, .app .extra-filters {
+  background: var(--panel);
+  border-color: var(--line);
+  backdrop-filter: blur(14px);
+}
+.app .insight-card { background: linear-gradient(135deg, rgba(127, 166, 255, 0.05), rgba(10, 11, 14, 0.72)); }
+
+/* A barra lateral e a de cima: o preto é o fundo, e a separação é a linha. */
+.app .sidebar { background: var(--glass); border-color: var(--glass-border); }
+.app .topbar { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(14px); border-bottom-color: var(--line); }
+
+/* ─── a marca ─────────────────────────────────────────────────────────────
+   O lockup "ΛXO" entra como imagem onde há espaço horizontal (topo e login).
+   O quadrado com a letra fica só nos ícones, que o gerador produz. */
+.app .brand, .boot .brand { gap: 10px; }
+.marca-axo {
+  height: 26px;
+  width: auto;
+  display: block;
+  /* A arte já é cromo sobre transparente: no tema claro ela some, então lá
+     ela é invertida para cinza escuro. */
+  filter: none;
+}
+.app.light .marca-axo, .boot.light .marca-axo { filter: invert(1) brightness(0.35); }
+.boot .marca-axo { height: 34px; margin-bottom: 4px; }
+
+/* A faixa de luz sob a marca no login: é o único lugar onde o azul aparece
+   como superfície, e mesmo ali é um fio de 1px com halo. */
+.boot .marca-luz {
+  width: 112px;
+  height: 1px;
+  margin: 14px auto 0;
+  background: linear-gradient(90deg, transparent, var(--light), transparent);
+  box-shadow: 0 0 12px var(--light-glow);
+}
+
+/* ─── a tela de login mora FORA do `.app` ────────────────────────────────
+   `.boot` precisa dos tokens declarados outra vez: sem isso `var(--input)` e
+   `var(--line)` não existem ali, e o campo de senha fica transparente e sem
+   borda (já aconteceu, e o print da tela publicada mostrou só o rótulo e o
+   olhinho). */
+.boot {
+  --bg: #000;
+  --panel: rgba(10, 11, 14, 0.72);
+  --panel-hover: rgba(255, 255, 255, 0.05);
+  --input: #06070a;
+  --text: #f2f3f5;
+  --secondary: #a3a8b3;
+  --muted: #868b96;
+  --line: rgba(255, 255, 255, 0.08);
+  --blue: #7fa6ff;
+  --light: #7fa6ff;
+  --chrome: linear-gradient(180deg, #ffffff 0%, #d9dce1 46%, #aeb3bb 54%, #eef0f3 100%);
+  background-color: #000;
+  background-image:
+    radial-gradient(circle 700px at 0% 0%, rgba(90, 140, 255, 0.10), transparent 62%),
+    radial-gradient(circle 640px at 100% 100%, rgba(90, 140, 255, 0.06), transparent 62%);
+  color: #f2f3f5;
+}
+.boot .btn.primary {
+  background: var(--chrome);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #0b0c0f;
+  font-weight: 700;
+}
+
+/* O `.brand` perdeu o `<strong>nexo crm</strong>`: agora a palavra é a própria
+   arte. O que sobra é o lockup mais o selo, e sem esta regra o selo encostava
+   na letra "O". */
+.app .brand { height: 82px; display: flex; align-items: center; gap: 12px; padding: 0 22px; }
+.app .brand .marca-axo { height: 24px; }
+.app .brand-pro {
+  font-size: 8px; letter-spacing: 1px; color: var(--muted);
+  border: 1px solid var(--line); padding: 3px 5px; border-radius: 4px;
+  margin-left: auto; align-self: center; font-family: Inter, sans-serif;
+}
+@media (max-width: 1000px) { .app .brand { padding: 0 16px; } .app .brand .marca-axo { height: 20px; } }
+
+/* As telas de "Preparando seu espaço" e de erro também são `.boot`, e lá o
+   lockup é o único elemento de marca. */
+.boot .marca-axo { height: 38px; }
+.boot h1 { font-family: Sora, Inter, sans-serif; letter-spacing: -0.03em; }
+
+/* Os últimos roxos do `globals.css` (selo e ícone de métrica). Roxo não existe
+   nesta identidade; vira prata, e o selo de estado mantém só a cor que informa. */
+.app .metric-icon.purple { color: #c9ced6; background: rgba(201, 206, 214, 0.08); }
+.app .mini-trend { color: #a3a8b3; }
+
+/* ─── o quadro ────────────────────────────────────────────────────────────
+   O card do lead tinha um degradê NAVY com borda lilás — a cor mais distante
+   da identidade em toda a tela, e a que aparece repetida dezenas de vezes no
+   pipeline. Vira vidro escuro sobre preto, com a borda de 8% de branco; a
+   etapa continua sendo dita pela faixa colorida do topo da coluna, que é onde
+   a cor informa. */
+.app .lead-card {
+  background: linear-gradient(135deg, rgba(16, 18, 23, 0.86), rgba(10, 11, 14, 0.9));
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.app .lead-card:hover { border-color: var(--line-2); }
+
+/* O botão flutuante era um círculo de AZUL CHAPADO — a regra 3 proibindo
+   exatamente isso, e no tamanho em que ele aparece no celular era a coisa mais
+   saturada da tela. Vira metal, como todo botão principal. */
+.app .fab, .app .fab-fundo {
+  background: var(--chrome);
+  color: #0b0c0f;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 26px rgba(0, 0, 0, 0.6);
+}
+.app .fab svg, .app .fab-fundo svg { color: #0b0c0f; }

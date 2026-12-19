@@ -1,0 +1,79 @@
+# Dependencies
+/node_modules/
+/.pnp
+.pnp.*
+# Keep authored Yarn tooling if the project adopts Yarn.
+/.yarn/*
+!/.yarn/patches/
+!/.yarn/plugins/
+!/.yarn/releases/
+!/.yarn/versions/
+
+# Generated builds and framework state
+/dist/
+/.next/
+/.vinext/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Test output
+/coverage/
+
+# Package-manager logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Local environment and keys
+.env*
+.dev.vars*
+# O gabarito SEM valores e versionado de proposito: e ele que diz a quem clona
+# quais variaveis existem. A regra acima pegaria ele junto.
+!.dev.vars.example
+*.pem
+
+# Checkout-local tool state
+/.wrangler/
+/.sites-runtime/
+
+# Workspace scaffolding and publication archives
+/.agents/
+/.codex/
+/outputs/
+/work/
+
+# OS metadata
+.DS_Store
+
+# Dump do banco de producao.
+# Os arquivos continuam no disco; o que sai e o versionamento. Um dump do D1
+# tem a base inteira de compradores (nome, e-mail, telefone, documento), o
+# hash de senha da equipe e os token_hash de sessao e convite. Em repositorio,
+# isso viaja em todo `git clone`, para sempre.
+/backups/
+
+# Backup que os scripts de acerto em massa gravam antes de escrever
+# (`trocar-email.mjs`, por exemplo). Cada arquivo leva o DOCUMENTO INTEIRO do
+# CRM — 111 contatos com nome, telefone e e-mail, mais a lista de contas da
+# equipe. E a mesma coisa que o dump de /backups/, com outro nome.
+/backups-local/
+
+# Relatorio da conferencia das plataformas: nao tem dado de cliente, mas tem o
+# faturamento mes a mes da operacao inteira. E gerado por script, entao nao ha
+# o que guardar aqui.
+/conferencia-historico.json
+
+# Prints da auditoria de celular: sao telas do CRM de verdade, com nome de
+# quem esta na equipe e numero de faturamento.
+/auditoria-celular/
+
+# Saida dos testes de ponta a ponta: 60 MB de print de tela do CRM de
+# PRODUCAO, com nome de lead, de quem esta na equipe e valor de venda. E
+# gerado por script (`scripts/e2e-fluxo.mjs`), entao nao ha o que versionar —
+# e print de tela com dado de cliente e a mesma coisa que dump de banco.
+/e2e/
+
+# Medicoes de desempenho e de layout: numero de maquina, gerado por script.
+/medicoes/

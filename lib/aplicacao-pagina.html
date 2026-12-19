@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projeto 0 aos 100K | Aplicação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#040507; --card:rgba(255,255,255,.028); --card-h:rgba(255,255,255,.05);
+    --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.16);
+    --text:#f2f3f5; --muted:#9a9ca4; --faint:#5d6068;
+    --silver:#d9dce2; --blue:#4d7cff;
+    --danger:#ff7a7a;
+    --metal:linear-gradient(180deg,#ffffff 0%,#d4d7de 45%,#8e929c 100%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--bg)}
+  body{background:transparent}
+  html,body{color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;position:relative;overflow-x:hidden}
+
+  /* fundo: estrelas + horizonte de planeta */
+  body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.55),transparent 60%),
+      radial-gradient(1px 1px at 78% 12%,rgba(255,255,255,.45),transparent 60%),
+      radial-gradient(1.5px 1.5px at 64% 34%,rgba(255,255,255,.35),transparent 60%),
+      radial-gradient(1px 1px at 22% 62%,rgba(255,255,255,.4),transparent 60%),
+      radial-gradient(1px 1px at 88% 58%,rgba(255,255,255,.35),transparent 60%),
+      radial-gradient(1px 1px at 41% 8%,rgba(255,255,255,.3),transparent 60%),
+      radial-gradient(1.5px 1.5px at 6% 44%,rgba(255,255,255,.3),transparent 60%),
+      radial-gradient(1px 1px at 93% 30%,rgba(255,255,255,.4),transparent 60%),
+      radial-gradient(1px 1px at 53% 72%,rgba(255,255,255,.25),transparent 60%),
+      radial-gradient(ellipse 70% 50% at 50% -10%,rgba(120,130,160,.10),transparent 70%),
+      var(--bg)}
+  /* Terra no horizonte */
+  body::after{content:"";position:fixed;left:50%;top:87vh;width:240vw;height:160vh;transform:translateX(-50%);z-index:-1;pointer-events:none;border-radius:50%;
+    background:
+      radial-gradient(ellipse 9% 3% at 63% 0%,rgba(255,244,225,.55),transparent 70%),
+      radial-gradient(ellipse 22% 8% at 62% 0%,rgba(255,214,170,.16),transparent 70%),
+      radial-gradient(ellipse 4% 2% at 38% 3%,rgba(255,255,255,.05),transparent 70%),
+      radial-gradient(ellipse 7% 2.5% at 47% 4%,rgba(255,255,255,.045),transparent 70%),
+      radial-gradient(ellipse 5% 2% at 56% 6%,rgba(255,255,255,.04),transparent 70%),
+      radial-gradient(ellipse 50% 14% at 50% 0%,rgba(80,150,255,.22),transparent 72%),
+      radial-gradient(ellipse at 50% 0%,#0f2a4a 0%,#081a31 18%,#040b17 42%,#02050a 70%);
+    box-shadow:
+      0 -1px 0 rgba(175,220,255,.95),
+      0 -3px 8px rgba(110,185,255,.65),
+      0 -18px 40px rgba(70,150,255,.32),
+      0 -70px 140px rgba(40,100,220,.18)}
+
+  .wrap{width:100%;max-width:640px;margin:0 auto;padding:28px 22px 40px;flex:1;display:flex;flex-direction:column}
+
+  /* rótulos com tracking largo */
+  .label,.progress-top,.eyebrow,.provas h3{font-family:Sora,Inter,sans-serif;font-weight:400;letter-spacing:.24em;text-transform:uppercase}
+
+  /* progresso */
+  .progress{display:none;margin-bottom:48px}
+  .progress.on{display:block}
+  .progress-top{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:12px}
+  .bar{height:2px;background:rgba(255,255,255,.08);border-radius:99px;position:relative}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8d919b,#ffffff);border-radius:99px;transition:width .35s ease;position:relative}
+  .bar i::after{content:"";position:absolute;right:-4px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff;box-shadow:0 0 10px 2px rgba(120,150,255,.7)}
+
+  /* telas */
+  .screen{display:none;animation:in .4s ease}
+  .screen.on{display:block}
+  @keyframes in{from{opacity:0}to{opacity:1}}
+
+  .eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11px;color:var(--muted);margin-bottom:24px}
+  .eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px 1px rgba(77,124,255,.8)}
+  h1,h2{font-family:Sora,Inter,sans-serif}
+  h1{font-size:clamp(32px,6.4vw,46px);line-height:1.1;font-weight:400;letter-spacing:-.025em;margin-bottom:16px;background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h1 em{font-style:normal}
+  h2{font-size:clamp(22px,4.4vw,28px);line-height:1.25;font-weight:400;letter-spacing:-.015em;margin-bottom:10px;color:var(--text)}
+  .sub{color:var(--muted);font-size:16.5px;line-height:1.6;margin-bottom:32px}
+  .hint{color:var(--faint);font-size:14px;margin:-2px 0 26px}
+
+  .bullets{list-style:none;margin:0 0 34px;display:grid;gap:12px}
+  .bullets li{display:flex;gap:12px;color:#d0d2d8;font-size:15.5px;line-height:1.5}
+  .bullets li::before{content:"";width:5px;height:5px;margin-top:9px;border-radius:50%;background:var(--silver);flex-shrink:0}
+
+  /* cartões de vidro */
+  .glass{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+
+  /* opções */
+  .opts{display:grid;gap:10px;margin-bottom:28px}
+  .opt{width:100%;text-align:left;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012));border:1px solid var(--line);color:var(--text);font:inherit;font-size:16px;padding:17px 18px;border-radius:14px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:border-color .2s,background .2s,box-shadow .2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .opt:hover{border-color:var(--line-2);background:var(--card-h)}
+  .opt .k{width:26px;height:26px;border-radius:8px;border:1px solid var(--line-2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--muted);flex-shrink:0;font-family:Sora,Inter,sans-serif}
+  .opt.sel{border-color:rgba(220,225,235,.55);background:rgba(255,255,255,.06);box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 24px rgba(140,160,220,.12)}
+  .opt.sel .k{background:#fff;border-color:#fff;color:#0a0b0e}
+
+  /* campos */
+  label.f{display:block;font-size:14.5px;color:#c9cbd1;margin:0 0 9px}
+  .field{margin-bottom:20px}
+  input,textarea{width:100%;background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--text);font:inherit;font-size:17px;padding:16px 17px;border-radius:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+  textarea{min-height:130px;resize:vertical;line-height:1.5}
+  input::placeholder,textarea::placeholder{color:var(--faint)}
+  input:focus,textarea:focus{border-color:rgba(220,225,235,.5);box-shadow:0 0 0 3px rgba(140,160,220,.10)}
+  .err{color:var(--danger);font-size:13.5px;margin-top:7px;display:none}
+  .field.bad input,.field.bad textarea{border-color:var(--danger)}
+  .field.bad .err{display:block}
+
+  /* navegação / botões */
+  .nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+  .btn{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#ffffff 0%,#e4e7ec 55%,#c9cdd5 100%);color:#0a0b0e;border:0;font:inherit;font-weight:600;font-size:16px;padding:16px 30px;border-radius:14px;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.3),inset 0 1px 0 #fff,0 6px 24px rgba(160,175,220,.18);transition:transform .12s,box-shadow .3s}
+  /* animação metálica no hover */
+  .btn::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .3s;
+    background:linear-gradient(110deg,#fbfbfc 0%,#b9bec8 16%,#ffffff 30%,#8f96a2 46%,#eef0f3 62%,#a9afba 78%,#ffffff 100%);background-size:260% 100%}
+  .btn::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-70%;width:45%;transform:skewX(-22deg);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);opacity:0;pointer-events:none}
+  .btn:hover{box-shadow:0 0 0 1px rgba(255,255,255,.55),inset 0 1px 0 #fff,0 10px 36px rgba(170,190,240,.35)}
+  .btn:hover::before{opacity:1;animation:chrome 2.4s linear infinite}
+  .btn:hover::after{animation:shine 1s ease-out}
+  @keyframes chrome{from{background-position:0% 0}to{background-position:260% 0}}
+  @keyframes shine{0%{left:-70%;opacity:0}15%{opacity:1}100%{left:135%;opacity:0}}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn:disabled::before,.btn:disabled::after{display:none}
+  @media (prefers-reduced-motion:reduce){.btn:hover::before,.btn:hover::after{animation:none}}
+  .btn.full{width:100%}
+  .nav .btn{white-space:nowrap}
+  @media (max-width:420px){.nav .btn{padding:16px 18px;font-size:15px}}
+  .btn.ghost{background:transparent;color:var(--text);box-shadow:none;border:1px solid var(--line-2)}
+  .back{background:none;border:0;color:var(--muted);font:inherit;font-size:15px;cursor:pointer;padding:12px 6px;min-height:44px}
+  .back:hover{color:var(--text)}
+  .back[hidden]{visibility:hidden;display:block}
+  .meta{color:var(--faint);font-size:13px;text-align:center;margin-top:18px}
+
+  /* final */
+  .ok{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid var(--line-2);display:grid;place-items:center;color:#fff;font-size:22px;margin-bottom:24px;box-shadow:0 0 30px rgba(140,160,220,.18)}
+  .steps{margin:6px 0 34px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012))}
+  .step{display:flex;gap:14px;padding:16px 18px;font-size:15px;line-height:1.5;color:#d0d2d8}
+  .step+.step{border-top:1px solid var(--line)}
+  .step b{font-family:Sora,Inter,sans-serif;color:var(--muted);font-weight:400;min-width:18px}
+  .vsl-title{font-family:Sora,Inter,sans-serif;font-size:19px;font-weight:400;margin-bottom:6px}
+  .vsl-sub{color:var(--muted);font-size:15px;margin-bottom:16px;line-height:1.5}
+  .vsl{position:relative;aspect-ratio:16/9;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .vsl iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .vsl .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--faint);font-size:14px;text-align:center;padding:20px}
+
+  /* abertura */
+  .intro{padding-top:2vh;padding-bottom:140px}
+  .intro h1{margin-bottom:26px}
+  .intro p.t{color:var(--muted);font-size:17px;line-height:1.7;margin-bottom:18px}
+  .intro p.t strong{color:var(--text);font-weight:500}
+  .intro blockquote{border-left:1px solid var(--line-2);padding:4px 0 4px 18px;color:var(--muted);font-size:16px;line-height:1.6;margin:28px 0 28px;font-style:italic}
+  .intro .meta{text-align:left;margin-top:14px}
+  .sticky-cta{position:fixed;left:0;right:0;bottom:0;padding:16px 22px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(2,6,14,.5),transparent);display:flex;justify-content:center;transform:translateY(110%);transition:transform .25s ease;z-index:10}
+  .sticky-cta.on{transform:none}
+  .sticky-in{width:100%;max-width:596px}
+  .intro .sticky-cta .meta{margin-top:8px;text-align:center}
+  .brand{font-family:Sora,Inter,sans-serif;font-size:10.5px;letter-spacing:.42em;color:var(--faint);text-transform:uppercase;margin-bottom:34px}
+  .brand b{font-weight:600;letter-spacing:.32em;background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:14px;margin-right:10px}
+
+  footer{text-align:center;color:var(--faint);font-size:12.5px;padding:22px}
+  footer a{color:var(--muted)}
+  .sending{display:none;color:var(--muted);font-size:14px;margin-top:14px;text-align:center}
+
+  /* tipografia e espaçamento ajustados */
+  h1{font-size:clamp(30px,6vw,42px);line-height:1.08;text-wrap:balance}
+  h2{font-size:clamp(21px,4.2vw,26px);line-height:1.3;text-wrap:balance;margin-bottom:8px}
+  .hint{font-size:14px;line-height:1.5;margin:0 0 22px;color:#80838c}
+  .sub{font-size:16px}
+  .brand{margin-bottom:28px}
+  .intro h1{margin-bottom:20px}
+  .intro p.t{font-size:16px;line-height:1.65;margin-bottom:14px;max-width:60ch}
+  .intro p.t.small{font-size:14.5px;line-height:1.6;color:#8a8d96}
+  .intro blockquote{font-size:15.5px;margin:22px 0}
+  .opt{font-size:15.5px;line-height:1.4;padding:15px 16px}
+  label.f{font-size:14px}
+  input,textarea{font-size:16px}
+  .meta{color:#70737c}
+  .progress{margin-bottom:40px}
+  @media (min-width:600px){
+    .intro p.t{font-size:17px}
+    .opt{font-size:16px;padding:16px 18px}
+  }
+
+  /* destaque do desbloqueio */
+  mark.unlock{display:inline;background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(190,200,225,.10));color:#fff;font-weight:500;padding:1px 4px;border-radius:4px;text-decoration:underline;text-decoration-color:rgba(230,235,245,.7);text-underline-offset:3px;text-decoration-thickness:1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  /* botão sempre brilhando (metal em movimento + reflexo periódico) */
+  .btn.shine::before{opacity:1;animation:chrome 3s linear infinite}
+  .btn.shine::after{animation:shine 2.6s ease-in-out infinite}
+  .btn.shine{box-shadow:0 0 0 1px rgba(255,255,255,.5),inset 0 1px 0 #fff,0 0 28px rgba(170,190,240,.35)}
+  /* VSL */
+  .vsl iframe{pointer-events:none}
+  .vsl .unmute{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:rgba(0,0,0,.35);border:0;cursor:pointer;color:#fff;font:inherit}
+  .vsl .unmute span{display:grid;gap:6px;justify-items:center;padding:18px 22px;border-radius:16px;background:linear-gradient(180deg,#ffffff,#d6dae1);color:#0a0b0e;box-shadow:0 0 0 1px rgba(255,255,255,.4),0 12px 40px rgba(0,0,0,.5);animation:pulse 1.8s ease-in-out infinite}
+  .vsl .unmute b{font-size:16px;font-weight:600}
+  .vsl .unmute small{font-size:13px;color:#3a3d45}
+  .vsl .tap{position:absolute;inset:0;z-index:1;background:transparent;border:0;cursor:pointer}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  @media (prefers-reduced-motion:reduce){.btn.shine::before,.btn.shine::after,.vsl .unmute span{animation:none}}
+  /* nas perguntas a Terra desce um pouco para não ficar atrás dos campos */
+  body::after{transition:top .5s ease}
+  body.quiz::after{top:94vh}
+  html{overflow-x:clip}
+  /* assinatura AXO */
+  .brand-lock{display:flex;width:max-content;align-items:center;gap:12px;margin-bottom:30px;opacity:.92}
+  .axo-emblem{width:30px;height:30px;flex-shrink:0;filter:drop-shadow(0 0 6px rgba(140,165,230,.25))}
+  .axo-word{font-family:Sora,Inter,sans-serif;font-weight:600;font-size:14px;letter-spacing:.42em;margin-right:-.42em;background:linear-gradient(180deg,#fff,#a3a8b2);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .axo-sep{width:1px;height:16px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.35),transparent)}
+  .axo-sub{font-family:Sora,Inter,sans-serif;font-size:10.5px;letter-spacing:.32em;text-transform:uppercase;color:var(--faint)}
+  .yt-link{display:block;margin-top:6px;color:#c9cdd5;font-size:13.5px;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="progress" id="progress">
+    <div class="progress-top"><span id="stepLabel">Passo 1</span><span id="pct">0%</span></div>
+    <div class="bar"><i id="barFill"></i></div>
+  </div>
+
+  <div id="app"></div>
+
+</div>
+<footer>Ecossistema AXO · Problema para enviar? <a id="igLink" href="#" target="_blank" rel="noopener">Chama no Instagram</a>.</footer>
+
+<script>
+/* Servida pelo Nexo CRM em /aplicacao. Cada envio vira lead no CRM
+   (POST /api/aplicacao). As perguntas vêm do servidor (lib/aplicacao.ts),
+   que é também quem calcula o score: aqui não há pontos nem pesos. */
+const CONFIG = {
+  YOUTUBE: "https://www.youtube.com/watch?v=0-4eQ7DJj_M",
+  INSTAGRAM_URL: "https://instagram.com/",
+  PRAZO_RETORNO: "48 horas"
+};
+const QUESTIONS = /*__PERGUNTAS__*/[];
+const ABRIU_EM = Date.now();
+
+/* ============================================================ */
+const answers = {};
+let idx = -1; // -1 = tela de abertura
+const app = document.getElementById("app");
+const TOTAL = QUESTIONS.length;
+document.getElementById("igLink").href = CONFIG.INSTAGRAM_URL;
+
+const utm = (() => {
+  const p = new URLSearchParams(location.search), o = {};
+  ["utm_source","utm_medium","utm_campaign","utm_content","utm_term","ref"].forEach(k => { if (p.get(k)) o[k] = p.get(k); });
+  return o;
+})();
+
+function el(html){ const d=document.createElement("div"); d.innerHTML=html.trim(); return d.firstChild; }
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function setProgress(){
+  const p = document.getElementById("progress");
+  document.body.classList.toggle("quiz", idx >= 0 && idx < TOTAL);
+  if (idx < 0 || idx >= TOTAL){ p.classList.remove("on"); return; }
+  p.classList.add("on");
+  document.getElementById("stepLabel").textContent = `Passo ${idx+1} de ${TOTAL}`;
+  const pct = Math.round((idx / TOTAL) * 100);
+  document.getElementById("pct").textContent = pct + "%";
+  document.getElementById("barFill").style.width = Math.max(pct, 4) + "%";
+}
+
+function render(){
+  setProgress();
+  app.innerHTML = "";
+  window.scrollTo({top:0, behavior:"smooth"});
+  if (idx < 0) return renderIntro();
+  if (idx >= TOTAL) return renderDone();
+  const q = QUESTIONS[idx];
+  if (q.type === "choice") renderChoice(q);
+  else if (q.type === "multi") renderMulti(q);
+  else if (q.type === "text") renderText(q);
+  else if (q.type === "contact") renderContact(q);
+}
+
+function renderIntro(){
+  const s = el(`<section class="screen on intro">
+    <div class="brand-lock">
+      <svg class="axo-emblem" viewBox="0 0 40 40" aria-hidden="true">
+        <defs>
+          <linearGradient id="axoMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#c9cdd5"/><stop offset="1" stop-color="#7d828d"/></linearGradient>
+          <radialGradient id="axoGlow"><stop offset="0" stop-color="#cfe0ff"/><stop offset=".45" stop-color="#4d7cff"/><stop offset="1" stop-color="#4d7cff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="20" cy="20" r="18.5" fill="none" stroke="url(#axoMetal)" stroke-width="1" opacity=".55"/>
+        <path d="M12.5 27.5 20 11l7.5 16.5" fill="none" stroke="url(#axoMetal)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="20" cy="22" rx="15" ry="5.2" fill="none" stroke="url(#axoMetal)" stroke-width="1" opacity=".8" transform="rotate(-16 20 22)"/>
+        <circle cx="33.2" cy="18.1" r="3.2" fill="url(#axoGlow)"/>
+        <circle cx="33.2" cy="18.1" r="1.2" fill="#fff"/>
+      </svg>
+      <span class="axo-word">AXO</span>
+      <span class="axo-sep"></span>
+      <span class="axo-sub">Formação LT</span>
+    </div>
+    <span class="eyebrow">Processo seletivo</span>
+    <h1>Projeto 0 aos 100K</h1>
+    <p class="t">O ponto de partida do <strong>ecossistema da Formação LT</strong>: implementação do zero aos primeiros 100 mil, <strong>junto comigo e com direcionamento</strong>.</p>
+    <p class="t"><strong>Aqui não tem atalho, tem processo.</strong> Da pesquisa de mercado à escala, com etapas claras e os criativos das nossas operações como referência, <strong>junto comigo direto na sua operação</strong>.</p>
+    <p class="t">O próximo passo dentro do ecossistema é <strong>se tornar sócio</strong>.</p>
+    <blockquote>Sou seletivo com quem entra. Só aplique se você estiver realmente decidido que essa é a hora de focar 100% no projeto.</blockquote>
+    <p class="t small"><strong>Responda com sinceridade:</strong> tudo é validado numa conversa comigo. Leva menos de 2 minutos.</p>
+    <div class="sticky-cta on" id="stickyCta"><div class="sticky-in"><button class="btn full" id="start">Iniciar aplicação</button></div></div>
+  </section>`);
+  app.appendChild(s);
+  s.querySelector("#start").onclick = () => { idx = 0; render(); };
+}
+
+function navHTML(label, shine){
+  return `<div class="nav"><button class="back" id="back" ${idx===0?"hidden":""}>← Voltar</button>${label?`<button class="btn${shine?" shine":""}" id="next">${label}</button>`:""}</div>`;
+}
+
+function bindBack(s){ const b=s.querySelector("#back"); if(b) b.onclick=()=>{ idx--; render(); }; }
+
+function renderChoice(q){
+  const keys = "ABCDEFGH";
+  const s = el(`<section class="screen on">
+    <h2>${esc(q.title)}</h2>
+    ${q.hint?`<p class="hint">${esc(q.hint)}</p>`:`<div style="height:22px"></div>`}
+    <div class="opts">${q.options.map((o,i)=>`<button class="opt ${answers[q.id]?.i===i?"sel":""}" data-i="${i}"><span class="k">${keys[i]}</span>${esc(o.t)}</button>`).join("")}</div>
+    ${navHTML("")}
+  </section>`);
+  app.appendChild(s);
+  s.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    answers[q.id] = { i, t:q.options[i].t };
+    s.querySelectorAll(".opt").forEach(x=>x.classList.toggle("sel", x===b));
+    setTimeout(()=>{ idx++; render(); }, 260);
+  });
+  bindBack(s);
+}
+
+function renderMulti(q){
+  const keys = "ABCDEFGH";
+  const sel = new Set((answers[q.id]?.idx) || []);
+  const s = el(`<section class="screen on">
+    <h2>${esc(q.title)}</h2>
+    <p class="hint">${esc(q.hint || "")}</p>
+    <div class="opts">${q.options.map((o,i)=>`<button class="opt ${sel.has(i)?"sel":""}" data-i="${i}"><span class="k">${keys[i]}</span>${esc(o.t)}</button>`).join("")}</div>
+    <p class="err" id="merr" style="margin:-14px 0 18px">Escolha pelo menos uma opção.</p>
+    ${navHTML("Continuar")}
+  </section>`);
+  app.appendChild(s);
+  const next = s.querySelector("#next"), err = s.querySelector("#merr");
+  const upd = () => { next.textContent = sel.size ? `Continuar (${sel.size}/${q.max})` : "Continuar"; };
+  s.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    if (sel.has(i)) sel.delete(i);
+    else if (sel.size < q.max) sel.add(i);
+    else { b.animate([{transform:"translateX(0)"},{transform:"translateX(-4px)"},{transform:"translateX(4px)"},{transform:"translateX(0)"}],{duration:220}); return; }
+    b.classList.toggle("sel", sel.has(i)); err.style.display = "none"; upd();
+  });
+  next.onclick = () => {
+    if (!sel.size){ err.style.display = "block"; return; }
+    const ix = [...sel].sort((a,b)=>a-b);
+    answers[q.id] = { idx:ix, t:ix.map(i=>q.options[i].t).join(" | ") };
+    idx++; render();
+  };
+  upd(); bindBack(s);
+}
+
+function renderText(q){
+  const s = el(`<section class="screen on">
+    <h2>${esc(q.title)}</h2>
+    ${q.hint?`<p class="hint">${esc(q.hint)}</p>`:""}
+    <div class="field" id="fw"><textarea id="ta" placeholder="${esc(q.placeholder||"")}">${esc(answers[q.id]?.t||"")}</textarea><div class="err">Escreva pelo menos uma frase completa.</div></div>
+    ${navHTML("Continuar")}
+  </section>`);
+  app.appendChild(s);
+  const ta = s.querySelector("#ta"); ta.focus();
+  s.querySelector("#next").onclick = () => {
+    const v = ta.value.trim();
+    if (v.length < (q.min||1)){ s.querySelector("#fw").classList.add("bad"); return; }
+    answers[q.id] = { t:v }; idx++; render();
+  };
+  ta.oninput = () => s.querySelector("#fw").classList.remove("bad");
+  bindBack(s);
+}
+
+function maskPhone(v){
+  v = v.replace(/\D/g,"").slice(0,11);
+  if (v.length > 10) return v.replace(/(\d{2})(\d{5})(\d{0,4})/,"($1) $2-$3");
+  if (v.length > 6) return v.replace(/(\d{2})(\d{4})(\d{0,4})/,"($1) $2-$3");
+  if (v.length > 2) return v.replace(/(\d{2})(\d{0,5})/,"($1) $2");
+  return v.replace(/(\d{0,2})/,"($1");
+}
+
+function renderContact(q){
+  const c = answers.contato || {};
+  const s = el(`<section class="screen on">
+    <h2>${esc(q.title)}</h2>
+    <p class="hint">${esc(q.hint)}${q.destaque?` <mark class="unlock">${esc(q.destaque)}</mark>`:""}</p>
+    <div class="field" id="f-nome"><label class="f">Seu nome completo</label><input id="nome" autocomplete="name" placeholder="Nome e sobrenome" value="${esc(c.nome||"")}"><div class="err">Coloca nome e sobrenome.</div></div>
+    <div class="field" id="f-whats"><label class="f">Seu WhatsApp (com DDD)</label><input id="whats" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" value="${esc(c.whatsapp||"")}"><div class="err">Confere o número com DDD.</div></div>
+    <div class="field" id="f-email"><label class="f">Seu melhor e-mail</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" value="${esc(c.email||"")}"><div class="err">Confere o e-mail.</div></div>
+    <div class="field" id="f-ig"><label class="f">Seu @ do Instagram</label><input id="ig" autocapitalize="off" placeholder="@seuperfil" value="${esc(c.instagram||"")}"><div class="err">Coloca seu @.</div></div>
+    <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Site<input id="site" name="site" tabindex="-1" autocomplete="off"></label></div>
+    ${navHTML("Enviar e desbloquear o vídeo", true)}
+    <p class="sending" id="sending">Enviando sua aplicação…</p>
+  </section>`);
+  app.appendChild(s);
+  const $ = id => s.querySelector("#"+id);
+  $("whats").oninput = e => { e.target.value = maskPhone(e.target.value); };
+  s.querySelectorAll("input").forEach(i => i.addEventListener("input", () => i.closest(".field").classList.remove("bad")));
+  bindBack(s);
+
+  $("next").onclick = async () => {
+    const nome = $("nome").value.trim();
+    const whats = $("whats").value.trim();
+    const email = $("email").value.trim();
+    let ig = $("ig").value.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/\/.*$/,"");
+    if (ig && !ig.startsWith("@")) ig = "@" + ig;
+    let ok = true;
+    const flag = (id, cond) => { if (!cond){ s.querySelector("#"+id).classList.add("bad"); ok = false; } };
+    flag("f-nome", nome.split(/\s+/).length >= 2);
+    flag("f-whats", whats.replace(/\D/g,"").length >= 10);
+    flag("f-email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+    flag("f-ig", ig.length > 2);
+    if (!ok) return;
+    answers.contato = { nome, whatsapp:whats, email, instagram:ig };
+    $("next").disabled = true; $("sending").textContent = "Enviando sua aplicação…"; $("sending").style.color = ""; $("sending").style.display = "block";
+    const sent = await submit($("site").value);
+    if (!sent.ok){
+      $("next").disabled = false; $("sending").style.display = "none";
+      $("sending").textContent = sent.erro || "Não conseguimos enviar agora. Confira sua internet e toque em enviar de novo.";
+      $("sending").style.display = "block"; $("sending").style.color = "var(--danger)";
+      return;
+    }
+    idx++; render();
+  };
+}
+
+function buildPayload(site){
+  const respostas = {};
+  QUESTIONS.forEach(q => {
+    const a = answers[q.id];
+    if (q.type === "choice") respostas[q.id] = a ? a.i : null;
+    else if (q.type === "multi") respostas[q.id] = a ? a.idx : [];
+    else if (q.type === "text") respostas[q.id] = a ? a.t : "";
+  });
+  return {
+    respostas,
+    contato: {
+      nome: answers.contato.nome,
+      whatsapp: answers.contato.whatsapp.replace(/\D/g,""),
+      email: answers.contato.email.toLowerCase(),
+      instagram: answers.contato.instagram
+    },
+    utm: Object.keys(utm).length ? utm : null,
+    site: site || "",
+    t: Date.now() - ABRIU_EM
+  };
+}
+
+async function submit(site){
+  try{
+    const r = await fetch("/api/aplicacao", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify(buildPayload(site))
+    });
+    if (r.ok) return { ok:true };
+    const j = await r.json().catch(() => ({}));
+    return { ok:false, erro: j.error };
+  }catch(e){ return { ok:false }; }
+}
+
+function ytId(u){
+  if (!u) return "";
+  const m = String(u).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+  return m ? m[1] : (/^[\w-]{11}$/.test(u) ? u : "");
+}
+
+function renderDone(){
+  const nome = (answers.contato?.nome || "").split(" ")[0];
+  const id = ytId(CONFIG.YOUTUBE);
+  // VSL: começa sozinho e sem som; o lead toca para ouvir desde o início
+  const vsl = id
+    ? `<iframe id="vslFrame" src="https://www.youtube.com/embed/${id}?autoplay=1&mute=1&controls=0&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1${/^https?:$/.test(location.protocol) ? "&origin="+encodeURIComponent(location.origin) : ""}" allow="autoplay; encrypted-media; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" title="Vídeo"></iframe>
+       <button class="unmute" id="unmute"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><b>Seu vídeo já começou</b><small>Toque para ouvir</small></span></button>`
+    : `<div class="ph">[ Vídeo do mentorado: colar o link do YouTube em CONFIG.YOUTUBE ]</div>`;
+  const s = el(`<section class="screen on">
+    <span class="eyebrow">Vídeo desbloqueado</span>
+    <h1>${nome?`${esc(nome)}, sua`:"Sua"} aplicação foi enviada.</h1>
+    <p class="sub">Vou analisar suas respostas pessoalmente. <b style="color:var(--text)">Se você for aprovado, eu mesmo te chamo no WhatsApp em até ${esc(CONFIG.PRAZO_RETORNO)}.</b> Enquanto isso, assista o vídeo abaixo.</p>
+    <div class="vsl">${vsl}</div>
+    <p class="vsl-sub" style="margin-top:14px">Como um mentorado saiu do zero e chegou nos primeiros 100 mil seguindo o processo.${id ? ` <a class="yt-link" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">Vídeo não carregou? Assista no YouTube</a>` : ""}</p>
+    <div class="steps" style="margin-top:30px">
+      <div class="step"><b>1</b><span>Eu analiso suas respostas, uma por uma.</span></div>
+      <div class="step"><b>2</b><span>Se o seu perfil fizer sentido, eu mesmo entro em contato.</span></div>
+      <div class="step"><b>3</b><span>Conversa individual para montar o plano do seu projeto.</span></div>
+    </div>
+  </section>`);
+  app.appendChild(s);
+  const fr = s.querySelector("#vslFrame"), um = s.querySelector("#unmute");
+  const cmd = (func, args=[]) => { try{ fr.contentWindow.postMessage(JSON.stringify({event:"command",func,args}),"*"); }catch(e){} };
+  if (fr && um){
+    um.onclick = () => {
+      cmd("seekTo",[0,true]); cmd("unMute"); cmd("setVolume",[100]); cmd("playVideo");
+      um.remove();
+      // toque no vídeo pausa / continua
+      let playing = true;
+      const tap = document.createElement("button"); tap.className = "tap"; tap.setAttribute("aria-label","Pausar ou continuar");
+      tap.onclick = () => { cmd(playing ? "pauseVideo" : "playVideo"); playing = !playing; };
+      fr.parentNode.appendChild(tap);
+    };
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && e.target.tagName !== "TEXTAREA"){
+    const n = document.getElementById("next") || document.getElementById("start");
+    if (n && !n.disabled){ e.preventDefault(); n.click(); }
+  }
+});
+
+render();
+</script>
+</body>
+</html>

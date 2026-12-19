@@ -1,0 +1,114 @@
+/* O movimento do CRM, numa escala só.
+
+   Antes cada componente inventava a sua: a gaveta aparecia sem transição
+   ("transition: none" no celular, de propósito, porque a animação antiga
+   travava), o modal pulava na tela, o toast surgia do nada. O resultado era
+   um app que ora se move, ora não — e isso lê como defeito, não como
+   sobriedade.
+
+   Três regras, e nada fora delas:
+   - DURAÇÃO: 150 ms para o que é pequeno (botão, item de menu), 200 ms para
+     o que é médio (popover, toast), 250 ms para o que atravessa a tela
+     (gaveta, folha de baixo). Nada passa disso: animação longa atrasa quem
+     está trabalhando.
+   - CURVA: `cubic-bezier(.2,.8,.2,1)` — sai rápido, chega devagar. É a que
+     dá a sensação de "responde na hora" sem parecer seca.
+   - PROPRIEDADES: só `transform` e `opacity`, que a GPU resolve sem
+     recalcular layout. É o que mantém o celular fluido.
+
+   Quem pediu menos movimento no sistema recebe tudo instantâneo: o
+   `prefers-reduced-motion` do `orbital.css` desliga animação e transição no
+   app inteiro, e estas regras respeitam o mesmo. */
+
+:root {
+  --mov-curta: 150ms;
+  --mov-media: 200ms;
+  --mov-longa: 250ms;
+  --mov-curva: cubic-bezier(.2, .8, .2, 1);
+}
+
+/* --- a gaveta do menu no celular ----------------------------------------- */
+@media (max-width: 760px) {
+  /* Desliza da esquerda. A transição estava desligada aqui; ela volta, mas
+     só em `transform`, que é o que não custa nada. */
+  .sidebar { transition: transform var(--mov-longa) var(--mov-curva), visibility var(--mov-longa); }
+  .sidebar-backdrop { animation: fundoEntra var(--mov-longa) var(--mov-curva); }
+}
+@keyframes fundoEntra { from { opacity: 0; } to { opacity: 1; } }
+
+/* --- modal: fade com um leve crescer ------------------------------------- */
+.modal-overlay, .folha-fundo, .m-fundo { animation: fundoEntra var(--mov-media) var(--mov-curva); }
+/* `.m-caixa` é o molde de verdade (`app/modal.css`), e ele vinha com
+   `modalIn`, que animava MARGIN-TOP de 8px até 0. Duas consequências: o
+   conteúdo do modal nascia deslocado e escorregava para o lugar — o "pulo" —,
+   e margem é layout, então cada quadro da animação refazia a conta da caixa
+   que rola. Aqui a caixa abre JÁ na posição final: só opacidade e uma escala
+   de 4%, as duas coisas que a GPU resolve sem mexer no layout. */
+.modal, .m-caixa { animation: modalEntra var(--mov-media) var(--mov-curva); }
+@keyframes modalEntra { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+/* E o `modalIn` original é REESCRITO aqui, não só substituído nos seletores:
+   quem usa aquele nome está espalhado (`app/overview.css`, o `.modal` do
+   `globals.css`, componentes antigos), e este arquivo é o último a carregar,
+   então a definição que vale é esta. Mesmo nome, mesma duração, sem mexer em
+   layout. */
+@keyframes modalIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+
+/* O que está ATRÁS do modal não pode se mexer quando ele abre.
+   Todo modal trava a rolagem do fundo (`body.style.overflow = 'hidden'`), a
+   barra de rolagem da página desaparece e a tela inteira alarga uns 15px: o
+   card que estava debaixo do cursor salta para o lado no instante do clique.
+   Reservar a canaleta sempre custa 15px de largura e resolve o salto na
+   origem — em todo modal, de todas as telas, sem cada um ter de se lembrar. */
+html { scrollbar-gutter: stable; }
+
+/* --- menus suspensos e popovers: fade com deslocamento ------------------- */
+.perfil-menu, .notification-popover, .cal-dia-pop, .fab-folha {
+  animation: menuEntra var(--mov-curta) var(--mov-curva);
+  transform-origin: top right;
+}
+@keyframes menuEntra { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* --- avisos: entram pela direita, sem empurrar nada ---------------------- */
+.toast { animation: toastEntra var(--mov-media) var(--mov-curva); }
+@keyframes toastEntra { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.aviso-venda, .venda-card { animation: avisoEntra var(--mov-longa) var(--mov-curva); }
+@keyframes avisoEntra { from { opacity: 0; transform: translateX(24px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* --- botões e cards: resposta ao toque ----------------------------------- */
+.btn, .icon-btn, .nav-item, .lead-card, .metric, .operation-card, .cal-acao-principal, .filtros-botao {
+  transition: transform var(--mov-curta) var(--mov-curva),
+              box-shadow var(--mov-curta) var(--mov-curva),
+              background-color var(--mov-curta) var(--mov-curva),
+              color var(--mov-curta) var(--mov-curva);
+}
+/* Levantar no hover é coisa de quem tem mouse. */
+@media (hover: hover) and (pointer: fine) {
+  .lead-card:hover, .metric:hover, .operation-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(6, 9, 18, .3); }
+}
+/* No toque o cartão afunda um pouco: é o retorno que o dedo espera. */
+.btn:active, .icon-btn:active, .nav-item:active, .lead-card:active, .cal-acao-principal:active { transform: scale(.98); }
+
+/* --- o item ativo do menu: o indicador desliza --------------------------- */
+.nav-item { position: relative; }
+.nav-item::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  border-radius: 2px;
+  background: #8db0ff;
+  transform: translateY(-50%);
+  transition: height var(--mov-media) var(--mov-curva), opacity var(--mov-curta) var(--mov-curva);
+  opacity: 0;
+}
+.nav-item.active::before { height: 18px; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .btn, .icon-btn, .nav-item, .lead-card, .metric, .operation-card,
+  .cal-acao-principal, .filtros-botao, .nav-item::before { transition: none !important; }
+  .modal, .modal-overlay, .folha-fundo, .perfil-menu, .notification-popover,
+  .cal-dia-pop, .fab-folha, .toast, .aviso-venda, .sidebar-backdrop { animation: none !important; }
+}

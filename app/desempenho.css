@@ -1,0 +1,280 @@
+/* Painel de desempenho da equipe.
+
+   Duas tabelas lado a lado no desktop, uma embaixo da outra no celular. A
+   regra de desenho é a mesma do resto do CRM: número à direita, nome à
+   esquerda, e nada de cor para decidir nada — a cor marca só as duas colunas
+   que resumem a pessoa (conversão e líquido). */
+
+.desemp-filtros {
+  align-items: center;
+}
+
+.desemp-datas {
+  gap: 10px;
+  padding: 0 12px;
+}
+.desemp-datas label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--secondary);
+}
+.desemp-datas input {
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font-size: 12px;
+}
+
+/* Lado a lado só quando há largura para as duas sem espremer coluna de
+   número. Abaixo disso elas empilham, que é melhor do que duas tabelas
+   rolando de lado.
+
+   O limite começou em 1240px e estava errado: num monitor de 1280 cada tabela
+   ficava com ~480px para nove colunas de número, e as últimas — WIN, LOSS,
+   conversão, líquido, justamente as que importam — saíam da vista atrás de uma
+   rolagem horizontal. São ~760px por tabela para caber tudo; com a barra
+   lateral aberta, isso só acontece a partir de 1700px. */
+.desemp-par {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+@media (min-width: 1700px) {
+  .desemp-par {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.desemp-tabela {
+  padding: 0;
+  overflow: hidden;
+}
+
+.desemp-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.desemp-cabeca h3 {
+  font-size: 15px;
+  letter-spacing: -0.2px;
+}
+.desemp-cabeca > span {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+.desemp-cabeca > svg {
+  color: var(--blue);
+}
+
+.desemp-vazio {
+  padding: 22px 18px;
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.desemp-posicao {
+  width: 26px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* O número é um botão porque ele abre a lista de quem entrou naquela conta.
+   Parece texto até o dedo chegar perto: um botão desenhado em cada célula
+   deixaria a tabela com cara de formulário. */
+.desemp-numero {
+  font: inherit;
+  color: inherit;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: 5px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: 0.15s;
+}
+.desemp-numero:hover {
+  background: var(--panel-hover);
+  text-decoration-color: var(--muted);
+}
+
+.desemp-forte {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* --- comissões -----------------------------------------------------------
+   A linha de total é a resposta da tela ("quanto se paga este mês"), então
+   ela cola no rodapé enquanto a lista de vendas rola. */
+.desemp-tabela tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+  color: var(--text);
+}
+.desemp-selo {
+  /* `inline-block`, e não o `display` que a folha dá a `small` dentro de
+     célula: sem isto o selo virava uma caixa da largura da coluna, embaixo do
+     nome, com cara de campo de formulário vazio. */
+  display: inline-block;
+  width: auto;
+  margin-left: 7px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* A célula de número que carrega um rótulo embaixo (o nome de quem recebeu,
+   o percentual do sênior). O `small` vira linha própria, menor e apagada: o
+   que se lê primeiro é o valor. */
+.desemp-tabela td.number small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* Linha cuja soma não fechou o caixa. Vermelha porque é defeito, não aviso:
+   significa que alguém não recebeu alguma coisa. */
+.desemp-nao-fecha {
+  /* O mesmo vermelho do `.badge.red`: o tema não tem token de erro, e
+     inventar um tom novo faria esta tabela destoar do resto. */
+  color: #e19aaa;
+  font-weight: 600;
+}
+.desemp-aviso {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.desemp-nota {
+  margin: 0;
+  padding: 10px 14px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.desemp-detalhe {
+  padding: 0;
+  overflow: hidden;
+}
+.desemp-detalhe .desemp-cabeca h3 {
+  font-size: 14px;
+}
+
+/* --- gráfico de barras ---------------------------------------------------
+   Barra simples, desenhada com div: comparar conversão é comparar
+   comprimento lado a lado, e isso não precisa de biblioteca de gráfico. */
+.desemp-grafico {
+  display: grid;
+  gap: 22px;
+  padding: 18px;
+}
+@media (min-width: 1240px) {
+  .desemp-grafico {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.desemp-barras h4 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--secondary);
+  margin-bottom: 12px;
+}
+.desemp-barra {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) 2.2fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font-size: 12px;
+}
+.desemp-barra > span {
+  color: var(--secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desemp-trilho {
+  height: 8px;
+  border-radius: 5px;
+  background: var(--input);
+  overflow: hidden;
+}
+.desemp-trilho > i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #6d8dff, #8e7dff);
+  min-width: 2px;
+}
+.desemp-barra > strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+/* No celular o nome ganha a linha inteira: em 390px, três colunas deixam a
+   barra com 60px e ela para de comparar qualquer coisa. */
+@media (max-width: 560px) {
+  .desemp-barra {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "nome valor" "trilho trilho";
+    gap: 4px 10px;
+    margin-bottom: 14px;
+  }
+  .desemp-barra > span { grid-area: nome; }
+  .desemp-barra > strong { grid-area: valor; }
+  .desemp-trilho { grid-area: trilho; }
+}
+
+/* O nome da pessoa abre o detalhe inteiro dela — todas as contas de uma vez.
+   Clicar num número só mostra aquela conta; ver WIN sem ver LOSS não resolve
+   conversa nenhuma, então o nome é o caminho de quem vai cobrar. */
+.desemp-pessoa {
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  padding: 2px 5px;
+  margin: -2px -5px;
+  border-radius: 5px;
+}
+.desemp-pessoa:hover {
+  background: var(--panel-hover);
+}
+
+.desemp-secao + .desemp-secao {
+  border-top: 1px solid var(--line);
+}
+.desemp-secao h4 {
+  padding: 14px 18px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+.desemp-secao h4 small {
+  color: var(--muted);
+  font-weight: 450;
+  margin-left: 6px;
+}

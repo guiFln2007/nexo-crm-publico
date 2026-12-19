@@ -1,0 +1,146 @@
+/* Lead score: o selo, o bloco de pré-qualificação e o editor de pesos.
+   As cores do selo vêm de lib/score.ts, porque a faixa é regra, não estilo. */
+
+.score-selo{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:5px;
+ font-size:10px;font-weight:600;line-height:1.6;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score-selo b{font-weight:700}
+.score-selo i{font-style:normal;font-size:7px;letter-spacing:.04em;opacity:.78;text-transform:uppercase}
+.score-selo.incompleto{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.score-selo.grande{padding:6px 12px;border-radius:7px;font-size:17px}
+.score-selo.grande i{font-size:8px}
+.identity-score{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+
+.prequal{border:1px solid var(--line);border-radius:9px;padding:17px;background:var(--input);
+ display:flex;flex-direction:column;gap:15px}
+.prequal-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.prequal-topo .eyebrow{display:block;font-size:7px;letter-spacing:.09em;color:var(--muted)}
+.prequal-topo p{font-size:10px;color:var(--secondary);margin-top:4px;line-height:1.6}
+.prequal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px}
+.prequal .form-field{margin:0}
+.prequal textarea{min-height:70px}
+
+.pesos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:15px;padding:18px 20px}
+.pesos-grid .form-field{margin:0}
+.pesos-grid small{font-size:8px;color:var(--muted);line-height:1.7;margin-top:5px}
+.pesos-rodape{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+ padding:0 20px 6px}
+.pesos-rodape span{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.pesos-rodape .ok{color:#71c8a6}
+.pesos-rodape .erro{color:#e78a7e}
+
+@media(max-width:1000px){
+ .prequal-grid{grid-template-columns:1fr 1fr}
+ .pesos-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){
+ .prequal-grid,.pesos-grid{grid-template-columns:1fr}
+}
+
+/* Resultado da call */
+.resultado-opcoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.resultado-opcao{display:flex;flex-direction:column;align-items:center;gap:4px;padding:17px 10px;
+ border:1px solid var(--line);border-radius:9px;background:var(--input);transition:.14s;text-align:center}
+.resultado-opcao strong{font-size:15px;font-weight:700;letter-spacing:.02em}
+.resultado-opcao small{font-size:9px;color:var(--muted);line-height:1.5}
+.resultado-opcao:hover{border-color:#6796ff50}
+.resultado-opcao.won.escolhido{border-color:#58caa1;background:#58caa118;color:#7fd9b8}
+.resultado-opcao.lost.escolhido{border-color:#ec7d91;background:#ec7d9118;color:#f09aaa}
+.resultado-opcao.followup.escolhido{border-color:#f0bd65;background:#f0bd6518;color:#f3cb86}
+.resultado-opcao.escolhido small{color:inherit;opacity:.8}
+
+.tag.fup{display:inline-flex;align-items:center;gap:4px;background:#f0bd6518;color:#f3cb86}
+.tag.pendente{display:inline-flex;align-items:center;gap:4px;background:#6796ff18;color:#a6bded}
+/* O WIN cujo valor o closer declarou e a plataforma nunca confirmou. Laranja,
+   e nao vermelho: nao e erro de ninguem — pode ter sido venda por fora, que
+   alguem precisa lancar na mao. Vermelho faria o closer achar que errou. */
+.tag.nao-confirmada{display:inline-flex;align-items:center;gap:4px;background:#f0bd6520;color:#f3cb86}
+
+.vendas-pendentes{margin-bottom:18px}
+.pendente-lista>div{display:flex;align-items:center;gap:16px;padding:14px 20px;
+ border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pendente-lista>div:last-child{border-bottom:0}
+.pendente-lista .cell-link{flex:1;min-width:160px;text-align:left}
+.pendente-lista small{display:block;font-size:9px;color:var(--muted);margin-top:4px}
+.pendente-valor{font-size:11px;color:var(--secondary);font-variant-numeric:tabular-nums}
+
+@media(max-width:560px){.resultado-opcoes{grid-template-columns:1fr}}
+
+/* Lixeira */
+.card-lixeira{opacity:.5;transition:.14s}
+.card-lixeira:hover{opacity:1;color:#e78a7e}
+.card-resultado{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
+ padding:8px;margin-top:9px;border:1px solid #f0bd6540;border-radius:6px;background:#f0bd6512;
+ color:#f3cb86;font-size:10px;transition:.14s}
+.card-resultado:hover{background:#f0bd6520;border-color:#f0bd6570}
+.lixo-row{display:flex;align-items:center;gap:16px;padding:15px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.lixo-row:last-child{border-bottom:0}
+.lixo-row .cell-link{flex:1;min-width:180px;text-align:left}
+.lixo-row small{display:block;font-size:9px;color:var(--muted);margin-top:4px}
+.toast-desfazer{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+
+/* Métricas: etiquetas de temperatura e colunas com subvalor */
+.temperatura-tags{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
+.temperatura-tags .tag{white-space:nowrap}
+table td.number small{display:block;font-size:8px;color:var(--muted);margin-top:3px;font-weight:400}
+
+/* Temperatura do lead no card, agora em ícone */
+.temp{display:inline-flex;align-items:center;margin-right:5px;vertical-align:-2px}
+.temp-quente{color:#e78a7e}
+.temp-aquecido{color:#dfb26c}
+.temp-frio{color:#8fb6e8}
+
+/* Rolagem horizontal das tabelas largas no celular */
+@media(max-width:900px){
+ .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .table-scroll table{min-width:720px}
+}
+
+/* ---------------------------------------------------------------- No-show
+   O lead que não apareceu na call.
+
+   A cor é a do LOSS (#ec7d91), mais apagada: no-show não é perda — ninguém
+   disse não —, mas é o único estado do card em que alguém perdeu uma hora de
+   agenda. Laranja já é do FUP e do valor não confirmado, e azul é de call
+   marcada; qualquer um dos dois faria o card dizer a coisa errada de longe.
+
+   O botão existe ANTES da hora da call (o lead pode avisar que não vem) e
+   GANHA DESTAQUE depois dela, que é quando a pergunta "apareceu?" fica em
+   aberto. Sem o destaque ele era um botão cinza no meio de outros três, e o
+   closer que acabou de esperar meia hora não o achava. */
+.tag.no-show{display:inline-flex;align-items:center;gap:4px;background:#ec7d9118;color:#f09aaa}
+
+.card-no-show{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
+ padding:8px;margin-top:9px;border:1px solid var(--line);border-radius:6px;background:transparent;
+ color:var(--muted);font-size:10px;transition:.14s}
+.card-no-show:hover{background:#ec7d9112;border-color:#ec7d9150;color:#f09aaa}
+.card-no-show.passou{border-color:#ec7d9145;background:#ec7d910f;color:#f09aaa}
+.card-no-show.passou:hover{background:#ec7d911f;border-color:#ec7d9180}
+/* Na lista de calls da Agenda ele é um botão de texto entre outros, e não a
+   faixa larga do card. */
+.card-no-show.compacto{width:auto;margin-top:0;padding:5px 9px;border:0;background:transparent}
+.card-no-show.compacto:hover{background:#ec7d9114}
+
+.no-show-acoes{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.card-remarcar{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:120px;
+ padding:8px;border:1px solid #6796ff40;border-radius:6px;background:#6796ff12;
+ color:#a6bded;font-size:10px;transition:.14s}
+.card-remarcar:hover{background:#6796ff20;border-color:#6796ff70}
+/* A contagem do desfazer não quebra linha: "Desfazer (9:58)" partido no meio
+   fica ilegível no card de 252px. */
+.no-show-acoes .text-btn{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;font-size:9px}
+
+/* No celular o card não mostra os botões de baixo (ver `celular.css`): o
+   caminho do no-show ali é o menu dos três pontinhos. */
+.drawer-actions .card-no-show,.drawer-actions .no-show-acoes{width:auto;flex:0 0 auto;margin-top:0}
+.drawer-actions .card-remarcar{flex:0 0 auto}
+
+/* -------------------------------------------- Login de teste (só local)
+   Ele aparece abaixo de um divisor que diz o que é, e em cinza — nunca com a
+   cor do botão principal. Quem abre a tela tem de ver na hora que aquilo é
+   coisa de ambiente, e não um segundo jeito de entrar no CRM de verdade.
+   Em produção nada disto é renderizado: o servidor não manda `devLogin`. */
+.dev-login-divisor{display:flex;align-items:center;gap:10px;margin:4px 0 2px;color:var(--muted);font-size:9px;
+ text-transform:uppercase;letter-spacing:1px}
+.dev-login-divisor::before,.dev-login-divisor::after{content:'';flex:1;height:1px;background:var(--line)}
+.dev-login-botao{border:1px dashed var(--line);background:transparent;color:var(--muted);gap:8px}
+.dev-login-botao:hover:not(:disabled){border-color:#6796ff70;color:#a6bded;background:#6796ff0f}

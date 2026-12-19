@@ -1,0 +1,133 @@
+/* A ÁREA SEGURA DO IPHONE — a ilha, o notch e a barra de gestos.
+ *
+ * O `viewport` do CRM é `viewport-fit=cover`, que é o que permite o fundo
+ * chegar até a borda da tela. O preço é que o conteúdo também chega: com o
+ * Nexo instalado num iPhone 14 Pro, o cabeçalho ficava POR BAIXO da Dynamic
+ * Island. Quem devolve a margem é o `env(safe-area-inset-*)`, que vale 0 onde
+ * não há recorte — iPhone SE, Android, desktop —, e por isso nada aqui fica
+ * atrás de uma consulta de `display-mode: standalone`.
+ *
+ * REGRA DESTE ARQUIVO, e é o que a primeira versão errou: CADA INSET É
+ * APLICADO EM UM LUGAR SÓ.
+ *
+ * A primeira versão somava duas vezes e sobrescrevia padding que já estava
+ * certo: punha as laterais no `.topbar` E no `.main` (apagando o espaçamento
+ * do tablet, que não é 12px nem 16px), descontava o inset DE CIMA da altura do
+ * `.modal` depois de já ter aumentado o `padding-top` do `.modal-overlay`, e
+ * descontava o inset de cima da `.folha`, que é de BAIXO. Agora:
+ *
+ *   laterais  uma vez no `.app`, o flex de fora, que não tem `padding` em
+ *             nenhuma faixa. Nenhum espaçamento existente é tocado, e o
+ *             `*{box-sizing:border-box}` tira o espaço de dentro da largura.
+ *   topo      só em quem encosta no alto da janela: o `.topbar` (que é
+ *             `sticky top:0`, então o `padding` do pai não o salva) e a gaveta.
+ *   base      NADA NOVO. `.fab`, `.folha`, `.sidebar-bottom`, `.cal-pop` e o
+ *             rodapé do modal já somavam `safe-area-inset-bottom` desde antes;
+ *             repetir aqui é exatamente o espaço dobrado que apareceu.
+ *
+ * Os quatro valores viram variáveis e o projeto INTEIRO passou a lê-las: não
+ * existe mais nenhum `env(safe-area-inset-*)` solto em `celular-telas.css`,
+ * `calendario.css`, `modal.css` ou `painel.css`. Duas razões, e as duas doem:
+ *
+ *   - mudar a conta de um lado só deixava metade da tela respeitando o recorte
+ *     e a outra metade não;
+ *   - motor headless não tem recorte de tela e devolve 0 para `env()` sempre.
+ *     Com tudo em `var()`, o teste injeta os quatro números no `:root` e a
+ *     tela inteira responde — o que `env()` direto não deixava medir, e foi
+ *     assim que o botão flutuante passou despercebido dentro da barra de
+ *     gestos (`scripts/auditoria-area-segura.mjs`).
+ */
+:root {
+  --inset-topo: env(safe-area-inset-top, 0px);
+  --inset-base: env(safe-area-inset-bottom, 0px);
+  --inset-esq: env(safe-area-inset-left, 0px);
+  --inset-dir: env(safe-area-inset-right, 0px);
+}
+
+/* --- As laterais, de uma vez ---------------------------------------------- */
+/* No `.app`, e NÃO no `.shell`: o `.shell` já tem `padding: 14px` no celular,
+   que é o gutter de toda a tela. Declarar `padding-left` nele apagaria esse
+   14px sempre que o inset fosse 0 — ou seja, em todo aparelho sem recorte.
+   O `.app` é o flex de fora e não tem `padding` em nenhuma faixa; o que entra
+   aqui é só o recorte. A barra lateral é `position: fixed` e não se move com
+   isto, por isso ela tem o `padding-left` dela mais abaixo. */
+.app {
+  padding-left: var(--inset-esq);
+  padding-right: var(--inset-dir);
+}
+
+/* --- O topo --------------------------------------------------------------- */
+/* `height` vira `auto` com `min-height` somando o inset: mantendo a altura
+   fixa, o `padding-top` comeria o conteúdo e os botões ficariam achatados em
+   vez de descer. A altura base difere por faixa, então cada faixa tem a sua —
+   é o único jeito de não chutar um número que o outro arquivo define. */
+@media (max-width: 1023px) {
+  /* SÓ o `padding-top` e a altura. O `padding` LATERAL do cabeçalho não se
+     toca: no celular ele é ZERO de propósito (o gutter vem do `.shell`), e a
+     primeira versão punha 12px aqui — o título do topo ficava 12px mais para
+     dentro que os cards, que é o desalinhamento que apareceu na tela. */
+  .topbar, .overview-layout .topbar {
+    height: auto;
+    min-height: calc(66px + var(--inset-topo));
+    padding-top: var(--inset-topo);
+  }
+
+  /* A gaveta cobre a tela inteira, da ilha à barra de gestos. O pé dela já
+     desconta o inset de baixo em `celular-telas.css`; aqui é só o de cima. */
+  .sidebar, .compact-nav .sidebar {
+    padding-top: var(--inset-topo);
+    padding-left: var(--inset-esq);
+  }
+  .sidebar-fechar { top: calc(14px + var(--inset-topo)); }
+}
+
+/* No celular o cabeçalho tem 56px, e não 66. */
+@media (max-width: 900px) {
+  .topbar, .overview-layout .topbar {
+    min-height: calc(56px + var(--inset-topo));
+  }
+}
+
+/* --- Modais e gavetas de detalhe ------------------------------------------ */
+/* Só o afastamento do alto: a altura do `.modal` NÃO é reduzida junto, senão o
+   mesmo inset é descontado duas vezes e a caixa encolhe sem motivo. */
+.modal-overlay, .drawer-overlay {
+  padding-top: calc(25px + var(--inset-topo));
+  padding-left: var(--inset-esq);
+  padding-right: var(--inset-dir);
+}
+
+/* A folha de baixo é de BAIXO: ela já desconta o inset de baixo, e o de cima
+   não tem nada a ver com ela. Em paisagem precisa das laterais. */
+@media (max-width: 900px) {
+  .folha {
+    margin-left: var(--inset-esq);
+    margin-right: var(--inset-dir);
+  }
+}
+
+/* --- O que é fixo embaixo ------------------------------------------------- */
+/* `bottom` NÃO é tocado: `.fab` e companhia já somam o inset de baixo. Aqui só
+   a lateral, que faltava — em paisagem o botão encostava na borda curva. */
+.fab { margin-right: var(--inset-dir); }
+.toast {
+  bottom: calc(26px + var(--inset-base));
+  margin-left: var(--inset-esq);
+  margin-right: var(--inset-dir);
+}
+
+/* --- Telas cheias que não vivem dentro do `.shell` ------------------------ */
+/* A de ativação e a de login desenham a janela inteira sozinhas, então elas
+   precisam dos quatro lados por conta própria. */
+.ativacao {
+  padding-top: calc(24px + var(--inset-topo));
+  padding-bottom: calc(24px + var(--inset-base));
+  padding-left: calc(24px + var(--inset-esq));
+  padding-right: calc(24px + var(--inset-dir));
+}
+.boot {
+  padding-top: var(--inset-topo);
+  padding-bottom: var(--inset-base);
+  padding-left: var(--inset-esq);
+  padding-right: var(--inset-dir);
+}

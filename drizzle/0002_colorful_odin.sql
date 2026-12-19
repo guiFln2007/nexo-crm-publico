@@ -1,0 +1,1 @@
+ALTER TABLE `sales` ADD `partner_cents` integer DEFAULT 0 NOT NULL;

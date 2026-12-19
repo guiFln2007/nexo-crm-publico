@@ -1,0 +1,208 @@
+/* O que o celular exige do CRM. Último arquivo a carregar, de propósito.
+
+   O PROBLEMA: tocar no campo de e-mail do login dava zoom na tela do iPhone.
+   Não é bug do CRM, é regra do Safari: campo com fonte MENOR que 16px faz o
+   iOS aproximar a página para o texto ficar legível enquanto se digita. E ele
+   não volta ao normal sozinho — a pessoa fica com a tela deslocada, tendo que
+   pinçar para voltar. O `.app` define `font-size:13px` e os campos herdam, e
+   os formulários ainda apertam para 9, 10, 11 e 12px. Ou seja: TODO campo do
+   CRM dava zoom, não só o do login.
+
+   A correção é uma só: 16px no campo. O resto daqui é o que impede o remédio
+   de virar outro problema — campo de 16px dentro de barra de filtro desenhada
+   para 9px entorta a linha, e linha entortada empurra a tela para o lado.
+
+   `max-width:900px` em vez de `pointer:coarse` (o critério do toque.css):
+   aqui quem decide não é o dedo, é o Safari, e ele olha a largura da janela.
+   Celular e tablet em pé entram; o desktop fica como está, com os 9px que o
+   desenho pede.
+
+   `!important` porque são dezenas de regras mais específicas espalhadas por
+   seis arquivos (`.form-field input`, `.g-field select`, `.op-filters input`),
+   e empatar especificidade com cada uma seria uma lista que a próxima tela
+   nova já deixaria incompleta. Aqui a regra é geral e vale para o que ainda
+   não existe. */
+
+@media (max-width: 900px) {
+  input,
+  select,
+  textarea,
+  /* `contenteditable` tem o mesmo comportamento no iOS. */
+  [contenteditable="true"] {
+    /* 16px é o piso exato do Safari: em 15.9px ele ainda aproxima. */
+    font-size: 16px !important;
+    /* Campo que não pode encolher estoura a linha do flex e leva a tela para
+       o lado. Com isto ele cede, e quem sobra é a largura, não o layout. */
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* O texto cresceu de 10 para 16px; sem tirar respiro das laterais, o
+     controle fica desproporcional. A altura é mantida pelo toque.css (44px),
+     então o que sobra ajustar é o lado. */
+  .filter-group select,
+  .select-wrap > select,
+  .search-box input,
+  .operation-picker select,
+  .g-filters > select,
+  .g-field-options select,
+  .g-code-label textarea,
+  .card-move select,
+  .simulation-input input {
+    padding-left: 9px;
+    padding-right: 26px;
+    letter-spacing: -0.3px;
+  }
+
+  /* Placeholder acompanha: 11px num campo de 16px fica pequeno demais e o
+     campo parece vazio. */
+  .form-field input::placeholder,
+  .form-field textarea::placeholder,
+  input::placeholder,
+  textarea::placeholder {
+    font-size: 15px !important;
+  }
+
+  /* Textarea de código e de anotação ganham altura, não largura: 16px em
+     poucas linhas corta o texto que a pessoa está escrevendo. */
+  .composer textarea,
+  .note-form textarea,
+  .g-code-label textarea {
+    min-height: 76px;
+  }
+
+  /* Barra de filtro é a linha que mais sofre com campo maior: deixa quebrar
+     em vez de empurrar a tela. */
+  .filterbar,
+  .g-filters,
+  .op-filters,
+  .overview-filter-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* Zoom de toque duplo. Não tem relação com o campo: é o gesto de dois toques
+   rápidos, que o Safari interpreta como "aproximar" e que dispara sem querer
+   em quem clica rápido num botão. `manipulation` mantém rolagem e pinça e
+   descarta só esse gesto — e, de brinde, tira os 300ms que o iOS espera antes
+   de considerar um toque um clique. */
+body {
+  touch-action: manipulation;
+}
+
+/* Nada rola para o lado.
+
+   `clip` em vez de `hidden`: os dois cortam igual, mas `hidden` transforma o
+   elemento em caixa de rolagem, e caixa de rolagem quebra `position: sticky`
+   lá dentro — o cabeçalho de tabela e o topo do modal param de colar. `clip`
+   corta sem criar rolagem. O `hidden` fica como degrau anterior para navegador
+   que não conhece `clip`, declarado primeiro para o `clip` vencer onde há
+   suporte.
+
+   É corte de estouro, não de conteúdo: tabela larga continua rolando dentro do
+   `.table-scroll` dela, que tem rolagem própria. O que isto apaga é o pixel
+   que escapa — sombra, borda negativa, campo que não encolheu. */
+html,
+body {
+  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.app,
+.boot {
+  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------------
+   O que a auditoria de 21/11 viu nos prints de 390x844 (iPhone 13, WebKit) e
+   412x915 (Pixel 7, Chromium), entrando como dono, SDR e closer.
+
+   Nenhuma das 120 telas medidas rola para o lado — isso o `scrollWidth` e o
+   teste de arrasto provaram. O que estava errado é mais miúdo e só aparece
+   olhando: texto cortado no meio da palavra, rótulo nascendo pela metade,
+   atalho de teclado ocupando espaço num aparelho que não tem teclado.
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  /* A barra de filtros do pipeline põe dois controles por linha, e em 390px
+     sobra ~150px para cada um. "Mentoria AdsBorba" virava "Mentoria AdsB" e
+     "Todos os responsáveis" virava "Todos os respo", cortados no meio da
+     letra, sem reticência nenhuma — parece tela quebrada, não texto longo.
+     Uma linha inteira por controle resolve, e a barra já sabe quebrar. */
+  .filterbar .filter-group {
+    flex: 1 1 100%;
+  }
+
+  /* E quando mesmo a linha inteira não bastar, que termine em reticência. O
+     filtro da Visão geral já fazia isso; o do pipeline não. */
+  .select-wrap > select {
+    text-overflow: ellipsis;
+  }
+
+  /* O atalho "⌘ K" ao lado da busca. Não existe teclado no celular, e ele
+     comia 40px da largura do campo. */
+  .search-box kbd {
+    display: none;
+  }
+  .search-box {
+    min-width: 0;
+  }
+
+  /* A hora da agenda era 8px: ilegível. A coluna cabe 11px folgado, e quem
+     manda no desenho dela hoje é `calendario.css`. */
+  .cal-hora > b {
+    font-size: 11px;
+  }
+}
+
+/* Em telefone (não em tablet) o seletor "Operação | Meu desempenho" fica numa
+   coluna de meia tela, e sobram ~80px por botão: "Meu desempenho" não cabe e
+   era cortado na borda. Ele passa a ocupar a linha toda, do mesmo jeito que o
+   seletor de período já fazia (`.overview-filter:has(.date-range-picker)`). */
+@media (max-width: 560px) {
+  .overview-filter:has(.escopo-switch) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  /* O rodapé do card de número tem `white-space: nowrap` para o desktop, onde
+     são quatro colunas e a frase cabe numa linha. Em 390px são duas colunas e
+     a frase é cortada na borda do card: "Saldo das vendas fechadas no períod",
+     "Recebimentos menos taxas registrada". Aqui ela quebra em duas linhas, que
+     é o que o card tem de sobra — altura. */
+  .metric-foot {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 900px) {
+  /* Nem todo filtro da barra está dentro de um `.filter-group` com moldura.
+     Em Compradores eles são `.select-wrap` soltos, que no desktop viram uma
+     linha só e se leem bem. Em 390px eles quebram e viram texto solto espalhado
+     pela tela — "Todas as plataformas", "Comprou...", "...e não comprou" sem
+     caixa nenhuma em volta, com buracos entre eles. Parece conteúdo fora do
+     lugar, e é só controle sem moldura.
+
+     Aqui cada um ocupa a linha inteira e ganha a mesma moldura dos outros, que
+     é o desenho que a Visão geral já usa. */
+  .filterbar > .select-wrap,
+  .filterbar > .search-box {
+    flex: 1 1 100%;
+  }
+  .filterbar > .select-wrap {
+    border: 1px solid var(--line);
+    background: var(--input);
+    border-radius: 9px;
+    padding: 0 10px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .filterbar > .select-wrap > svg {
+    right: 10px;
+  }
+}

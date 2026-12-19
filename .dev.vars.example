@@ -1,0 +1,106 @@
+# Variáveis do Nexo CRM. Copie para `.dev.vars` e preencha.
+#
+# `.dev.vars` está no .gitignore e nunca entra no repositório. Em produção,
+# cada uma destas é um segredo do Worker `nexo-crm`
+# (`npx wrangler secret put <NOME> --name nexo-crm`). Os valores de produção
+# ficam com o dono do CRM; aqui só os nomes e exemplos.
+#
+# O CRM sobe sem a maioria delas: o que faltar aparece como "não configurada"
+# na tela Integrações, e aquela integração fica parada.
+
+# --- endereço e acesso -----------------------------------------------------
+# Host publicado. Em produção é obrigatório: sem ele o worker só responde
+# /api/webhooks/*. NUNCA preencher na máquina local (é uma das travas do
+# login de teste).
+APP_PUBLIC_HOST=
+# Opcional: base dos links de e-mail, se for diferente do host publicado.
+APP_URL=
+# Contas semeadas na tabela `users` (só para a primeira abertura; depois,
+# gente nova entra pela tela Equipe). JSON:
+# [{"email":"dono@exemplo.com","name":"Dono","role":"admin"}]
+EQUIPE_SEMENTE_JSON=
+# Só na máquina local: botão "Entrar como teste". Nunca em produção.
+DEV_LOGIN=
+# Legado: existe nos segredos de produção, o código atual não lê.
+SESSAO_SECRET=
+
+# --- Cakto -----------------------------------------------------------------
+# Painel da Cakto > API pública. O `/token/` é limitado por IP.
+CAKTO_CLIENT_ID=
+CAKTO_CLIENT_SECRET=
+CAKTO_WEBHOOK_SECRET=
+
+# --- TMB (Tem Mais no Boleto) ----------------------------------------------
+# Portal do Produtor > Produtos > TMB API.
+TMB_TOKEN=
+# Header que nós definimos no painel deles; a TMB não assina o corpo.
+TMB_WEBHOOK_TOKEN=
+# Login do portal, só para a busca que a API não cobre (opcional).
+TMB_EMAIL=
+TMB_SENHA=
+
+# --- Zuptos e Kirvano --------------------------------------------------------
+ZUPTOS_WEBHOOK_TOKEN=
+KIRVANO_WEBHOOK_TOKEN=
+
+# --- relay de webhooks -----------------------------------------------------
+# Endereço público fixo (Vercel) que as plataformas conhecem; o CRM busca a
+# fila dele a cada minuto.
+RELAY_URL=
+RELAY_TOKEN=
+
+# --- crons e portas com token ----------------------------------------------
+# `POST /api/cron` (agendador local `scripts/agendador.mjs`).
+CRON_TOKEN=
+# `POST /api/formulario` (páginas de captura externas, cabeçalho x-nexo-form-token)
+# e o modo de teste de push do `/api/aplicacao`.
+FORM_TOKEN=
+# Leitura do hub (`/api/hub/mentoria`).
+HUB_READ_TOKEN=
+# `POST /api/integrations/events`.
+CRM_EVENT_SECRET=
+
+# --- liberação de acesso da mentoria ---------------------------------------
+# Venda aprovada de mentoria chama a área de membros para liberar o aluno.
+MENTORIA_LIBERACAO_URL=
+MENTORIA_INTEGRACAO_SECRET=
+
+# --- Meta: Instagram e WhatsApp --------------------------------------------
+# Passo a passo em docs/canais-meta.md.
+META_APP_SECRET=
+META_VERIFY_TOKEN=
+INSTAGRAM_APP_SECRET=
+INSTAGRAM_SYSTEM_TOKEN=
+# Qual conta entrega em qual operação. accountId é o ID numérico da conta.
+# [{"accountId":"1784100000000000","project":"Mentoria","username":"@perfil"}]
+INSTAGRAM_ACCOUNTS_JSON=
+WHATSAPP_ACCOUNTS_JSON=
+
+# --- aviso no celular (Web Push) -------------------------------------------
+# O par sai de `node scripts/chaves-push.mjs`. A pública vai para o
+# navegador; a privada, nunca. SUBJECT: mailto:contato@exemplo.com
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=
+
+# --- e-mail (Resend) -------------------------------------------------------
+RESEND_API_KEY=
+# O remetente. O domínio tem de estar verificado no Resend.
+# Ex.: Nexo CRM <nexo@mail.exemplo.com.br>
+RESEND_FROM=
+# Para onde vai a resposta de quem responde o e-mail do CRM.
+RESEND_REPLY_TO=
+
+# --- IA (opcionais) --------------------------------------------------------
+ANTHROPIC_API_KEY=
+OPENAI_API_KEY=
+OPENAI_MODEL=
+
+# --- automações na nuvem (opcionais) ---------------------------------------
+CRM_AUTOMATION_SERVICE_ENABLED=
+CRM_AUTOMATION_SCHEDULE_ACTIVE=
+
+# --- troca de endereço -----------------------------------------------------
+# "1" faz o envelope (scripts/preparar-deploy.mjs) responder 301 do endereço
+# antigo (nexo-crm) para o novo (axo-crm) nas navegações.
+REDIRECIONAR_ANTIGO=

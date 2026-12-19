@@ -1,0 +1,101 @@
+/* Agenda: cartões de closer, grade da semana e lista de calls.
+   Os tokens (--panel, --line, --muted…) vêm de globals.css. */
+
+.closer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.closer-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:22px;text-align:left;overflow:hidden;transition:.15s}
+.closer-card:hover{border-color:#6796ff45;transform:translateY(-2px)}
+.closer-dot{position:absolute;top:0;left:0;width:100%;height:3px}
+.closer-card h3{font-size:14px;font-weight:600;margin-top:4px}
+.closer-next{font-size:10px;color:var(--secondary);line-height:1.6;min-height:28px}
+.closer-count{font-size:9px;color:var(--muted)}
+.closer-open{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--blue);margin-top:5px}
+
+.agenda-voltar{display:flex;align-items:center;gap:18px;margin-bottom:16px;flex-wrap:wrap}
+.agenda-voltar h3{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600}
+.agenda-voltar .closer-dot{position:static;width:9px;height:9px;border-radius:50%}
+
+.semana-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.semana-dia{background:var(--panel);padding:13px 10px;min-width:0}
+.semana-cabeca{display:flex;align-items:baseline;gap:6px;margin-bottom:11px}
+.semana-cabeca b{font-size:11px;font-weight:600;text-transform:capitalize}
+.semana-cabeca span{font-size:9px;color:var(--muted)}
+.semana-slots{display:flex;flex-direction:column;gap:6px}
+.slot{padding:9px 6px;border:1px solid var(--line);border-radius:6px;background:var(--input);font-size:11px;color:var(--text);transition:.12s;min-height:34px}
+.slot:hover{border-color:#6796ff60;color:#a6bded}
+.slot.escolhido{background:#1c63ff;border-color:#2f6dff;color:#fff;font-weight:600}
+
+.marcar-call{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:18px 20px;border-top:1px solid var(--line);background:var(--soft-blue)}
+.marcar-call .eyebrow{display:block;font-size:7px;letter-spacing:.09em;color:var(--muted);margin-bottom:5px}
+.marcar-call strong{font-size:14px;font-weight:600;text-transform:capitalize}
+.marcar-call .form-field{margin:0;min-width:230px;flex:1}
+
+.call-row{display:flex;align-items:center;gap:18px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.call-row:last-child{border-bottom:0}
+.call-hora{display:flex;flex-direction:column;min-width:56px}
+.call-hora b{font-size:14px;font-weight:600}
+.call-hora small{font-size:9px;color:var(--muted)}
+.call-lead{flex:1;min-width:150px}
+.call-lead small{display:block;font-size:9px;color:var(--muted);margin-top:4px}
+.call-acoes{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.call-divisor{padding:14px 20px 8px;font-size:7px;letter-spacing:.09em;color:var(--muted);border-top:1px solid var(--line)}
+
+@media(max-width:1000px){
+ .closer-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+ .semana-grid{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+ .marcar-call{gap:12px}
+ .marcar-call .form-field{min-width:0;width:100%}
+ .call-row{gap:12px}
+}
+
+/* Mini agenda dentro do modal de marcar call */
+.mini-agenda{display:flex;flex-direction:column;gap:11px;min-width:0}
+.mini-agenda .eyebrow{font-size:7px;letter-spacing:.09em;color:var(--muted)}
+.mini-agenda-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mini-agenda-nav{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+.mini-agenda-nav>.icon-btn{width:28px;height:28px;min-height:0;padding:0}
+.mini-agenda-nav>span{min-width:92px;text-align:center}
+/* Os sete dias INTEIROS, divididos pela largura do modal.
+   Era uma faixa com `overflow-x:auto`: a semana não caber virava rolagem
+   lateral e a primeira coluna aparecia cortada pela metade, sobrando só a
+   borda de um dia antes do primeiro visível. Agora quem troca de semana são as
+   setas, e nada rola para o lado. */
+.mini-agenda-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.mini-agenda-dia{min-width:0}
+.mini-agenda-cabeca{display:flex;align-items:baseline;gap:4px;margin-bottom:8px;min-width:0}
+.mini-agenda-cabeca b{font-size:10px;font-weight:600;text-transform:capitalize}
+.mini-agenda-cabeca span{font-size:8px;color:var(--muted)}
+.mini-agenda-slots{display:flex;flex-direction:column;gap:5px}
+.mini-agenda-slots .slot{padding:7px 3px;font-size:10px;min-height:30px}
+.mini-agenda-vazio{font-size:9px;color:var(--muted);text-align:center;padding:5px 0}
+/* A tira de dias é só do celular. */
+.mini-agenda-tira,.mini-agenda-slots-dia{display:none}
+
+@media(max-width:760px){
+  /* No celular a semana não cabe em sete colunas: vira uma tira de dias
+     rolável, e os horários do dia escolhido ficam embaixo. */
+  .mini-agenda-dias{display:none}
+  .mini-agenda-tira{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
+  .mini-agenda-chip{flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;
+    gap:1px;min-width:52px;min-height:52px;padding:8px 6px;border:1px solid var(--line);border-radius:9px;
+    background:var(--input);color:var(--secondary);font:inherit;cursor:pointer;position:relative}
+  .mini-agenda-chip b{font-size:9px;font-weight:600;text-transform:capitalize}
+  .mini-agenda-chip span{font-size:12px;font-weight:600;color:var(--text)}
+  .mini-agenda-chip.ativo{border-color:#739bff66;background:var(--soft-blue)}
+  .mini-agenda-chip.vazio{opacity:.45}
+  .mini-agenda-chip>i{width:4px;height:4px;border-radius:50%;background:#83cdb1}
+  .mini-agenda-slots-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:7px}
+  .mini-agenda-slots-dia .slot{min-height:42px;font-size:11px}
+  .mini-agenda-nav>span{min-width:0;flex:1}
+}
+
+.horario-escolhido{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:7px;
+ background:var(--soft-blue);border:1px solid #739bff30;font-size:11px;color:var(--secondary)}
+.horario-escolhido strong{color:var(--text);text-transform:capitalize}
+.horario-escolhido svg{color:var(--blue);flex-shrink:0}
+
+/* Link da call, na visão do closer */
+.call-link{display:inline-flex;align-items:center;gap:9px}
+.call-link a{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--blue)}
+.call-link-form{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+.call-link-form input{min-width:210px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;
+ background:var(--input);color:var(--text);font-size:10px}

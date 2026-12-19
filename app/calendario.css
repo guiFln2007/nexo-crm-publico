@@ -1,0 +1,728 @@
+/* A Agenda como calendário: grade de horas, mini calendário e painel do dia.
+
+   A grade é um empilhamento de três camadas na mesma pista:
+   1. os blocos de 30 minutos, que são o fundo e o alvo de clique;
+   2. a faixa de disponibilidade, pintada nesses mesmos blocos;
+   3. as calls, posicionadas por cima em pixels (topo = minutos / passo).
+
+   Posicionar a call em pixels, e não em linha de grid, é o que permite uma
+   call de 45 minutos ocupar uma linha e meia — que é como o tempo funciona. */
+
+.cal{display:flex;flex-direction:column;gap:16px}
+
+/* UMA barra de ferramentas, numa linha só: no desktop ela não quebra, e com
+   isso a grade começa logo abaixo em vez de na metade da tela. */
+.cal-topo{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:nowrap;min-height:52px}
+.cal-nav{display:flex;align-items:center;gap:8px;min-width:0}
+/* A caixa de Hoje + setas + data. No desktop ela é só mais uma linha de flex
+   com o mesmo gap, e nada muda; no celular ela vira a SEGUNDA linha da barra.
+   Antes "Trocar closer" e "Hoje" dividiam a mesma linha sem poder quebrar, e o
+   resultado em 390px era "Trocar closeHoje" com a data cortada em "1 de d...". */
+.cal-nav-datas{display:flex;align-items:center;gap:8px;min-width:0}
+.cal-marca{font-size:15px;letter-spacing:-.3px;margin-right:4px;white-space:nowrap}
+.cal-titulo{font-size:14px;font-weight:600;letter-spacing:-.2px;margin-left:6px;white-space:nowrap;color:var(--secondary)}
+/* A instrução cabe aqui dentro, discreta — e some quando a barra aperta. */
+.cal-dica{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding-left:12px;
+  border-left:1px solid var(--line);color:var(--muted);font-size:10px;white-space:nowrap}
+.cal-dica svg{color:var(--cal-verde)}
+.cal-recolher{flex-shrink:0}
+@media(max-width:1180px){.cal-dica{display:none}}
+.cal-acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cal-filtro{min-width:170px}
+.cal-vistas{display:inline-flex;gap:3px;background:var(--input);border:1px solid var(--line);border-radius:9px;padding:3px}
+.cal-vistas>button{border:0;background:none;color:var(--muted);font:inherit;font-size:11px;
+  padding:8px 13px;border-radius:7px;cursor:pointer;min-height:36px}
+.cal-vistas>button.ativo{background:var(--panel);color:var(--text)}
+
+.cal-corpo{display:grid;grid-template-columns:256px minmax(0,1fr);gap:16px;align-items:start}
+.cal-corpo.sem-lateral{grid-template-columns:minmax(0,1fr)}
+.cal-lateral{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cal-resumo{margin:0;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel);
+  font-size:11px;line-height:1.7;color:var(--secondary)}
+.cal-resumo b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:3px}
+.cal-carregando{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+
+/* --- mini calendário ------------------------------------------------------ */
+.cal-mini{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px}
+.cal-mini-toggle{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--text);
+  font:inherit;font-size:12px;font-weight:600;padding:0 0 12px;cursor:default}
+.cal-mini-toggle svg{color:var(--muted)}
+.cal-mini-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-mini-cabeca{display:grid;place-items:center;height:22px;font-size:9px;color:var(--muted)}
+.cal-mini-dia{position:relative;display:grid;place-items:center;height:28px;border:0;border-radius:7px;
+  background:none;color:var(--secondary);font:inherit;font-size:11px;cursor:pointer}
+.cal-mini-dia:hover{background:#8a96ff14;color:var(--text)}
+.cal-mini-dia.fora{color:var(--muted);opacity:.45}
+.cal-mini-dia.hoje{color:var(--blue);font-weight:700}
+.cal-mini-dia.escolhido{background:var(--blue);color:#0c1530;font-weight:600}
+/* O pontinho diz que o dia tem call, sem dizer qual. */
+.cal-mini-dia>i{position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:#83cdb1}
+.cal-mini-dia.escolhido>i{background:#0c1530}
+
+/* --- grade de horas ------------------------------------------------------- */
+/* A grade mostra as 24 horas do dia e ROLA: 48 blocos de 30 minutos não cabem
+   em tela nenhuma. O cabeçalho dos dias e o canto da régua ficam presos no
+   topo (`sticky`), senão quem rola até as 21h perde de vista em que dia está. */
+/* UMA ROLAGEM SÓ.
+   A grade era uma caixa rolável dentro de uma página que também rolava: para
+   chegar nas 19h era preciso descobrir qual das duas estava sob o cursor, e no
+   celular a página levava a grade junto. Agora a tela da Agenda ocupa a altura
+   da janela e não rola; quem rola é a grade, com o cabeçalho dos dias e a
+   coluna das horas parados (`sticky`). */
+/* A tela da Agenda é a janela inteira: barra de ferramentas em cima, grade no
+   resto. O título grande e o subtítulo saíram daqui — em 1920x947 eles
+   empurravam a primeira hora para a metade da tela. */
+.page-agenda{display:flex;flex-direction:column;height:calc(100dvh - var(--topo-agenda,66px));overflow:hidden;padding-top:14px;padding-bottom:0}
+.page-agenda .page-heading{display:none}
+/* "Vendo como Closer" é aviso, não conteúdo: faixa fina. */
+.page-agenda .ver-como-faixa{min-height:32px;padding:6px 12px;margin-bottom:10px;font-size:10px}
+.page-agenda>.cal{flex:1;min-height:0}
+/* A escolha do closer é uma lista e rola com o documento, não presa na
+   caixa da grade: ver o comentário em `agenda-calendario.tsx` (15/12). */
+.page-agenda:has(>.cal-escolhendo){height:auto;overflow:visible;padding-bottom:calc(96px + var(--inset-base,0px))}
+.page-agenda>.cal-escolhendo,.page-agenda>.cal-escolhendo .cal-corpo{flex:none}
+.page-agenda .cal-corpo{flex:1;min-height:0;align-items:stretch}
+.page-agenda .footer{display:none}
+/* `scrollbar-gutter: stable` reserva a faixa da barra de rolagem SEMPRE, com
+   ou sem barra. Sem isso a barra era desenhada POR CIMA do conteúdo: a coluna
+   de sábado ficava com a largura comida e as sete colunas deixavam de ser
+   iguais — e o cabeçalho, que é `sticky` dentro da mesma caixa, saía
+   desalinhado das colunas que ele nomeia. Com o gutter reservado, as sete
+   colunas dividem a mesma largura e o cabeçalho acompanha sozinho. */
+.cal-grade{display:grid;grid-template-columns:54px minmax(0,1fr);border:1px solid var(--line);
+  border-radius:12px;background:var(--panel);overflow-x:hidden;overflow-y:auto;
+  scrollbar-gutter:stable;
+  height:100%;min-height:260px;overscroll-behavior:contain}
+/* A coluna das horas acompanha a rolagem na horizontal e fica parada quando a
+   grade é mais larga que a tela. */
+.cal-horas{position:sticky;left:0;z-index:6;background:var(--panel)}
+
+/* --- a confirmação, ancorada no quadrinho -------------------------------- */
+.cal-pop{position:fixed;z-index:140;width:268px;display:flex;flex-direction:column;gap:10px;
+  padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+  box-shadow:var(--shadow);animation:popEntra .15s cubic-bezier(.2,.8,.2,1)}
+@keyframes popEntra{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cal-pop{animation:none}}
+.cal-pop>strong{font-size:13px;line-height:1.45;letter-spacing:-.2px}
+.cal-pop>small{font-size:10px;color:var(--muted);line-height:1.5}
+.cal-pop-chave{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--input)}
+.cal-pop-chave>button{flex:1;min-height:34px;border:0;border-radius:7px;background:none;color:var(--muted);
+  font:inherit;font-size:11px;cursor:pointer}
+.cal-pop-chave>button.ativo{background:var(--panel);color:var(--text);font-weight:600}
+.cal-pop-acoes{display:flex;gap:8px}
+.cal-pop-acoes>.btn{flex:1;justify-content:center;min-height:38px}
+/* Remover tem duas opções e um cancelar: em coluna, porque os rótulos levam o
+   horário junto e não cabem lado a lado. */
+.cal-pop-remover{display:flex;flex-direction:column;gap:7px}
+.cal-pop-remover>.btn{justify-content:center;min-height:40px;font-size:11px}
+.cal-pop-remover>.btn.primary{background:#e4788c;border-color:#ec8ca5;color:#2a0d14}
+.cal-pop-remover>.btn.primary:hover{background:#ec8ca5}
+/* Em edição o arrasto marca faixa; seleção de texto no meio do caminho
+   atrapalha e o cursor de "carregando" nunca aparece aqui. */
+.cal-grade.editando{user-select:none;-webkit-user-select:none;cursor:default}
+.cal-horas{display:flex;flex-direction:column;border-right:1px solid var(--line)}
+/* O canto das horas acompanha a altura do cabeçalho dos dias: são a mesma
+   faixa, e dois números diferentes aqui desalinham a grade inteira. */
+.cal-canto{min-height:62px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:8;background:var(--panel)}
+/* A COLUNA DAS HORAS, no modelo do Google Agenda.
+   Era 9px apagado, empurrado por um `translateY` fixo: o rótulo caía no meio
+   da meia hora anterior, o "00:00" sumia atrás do cabeçalho fixo e a meia
+   hora não tinha marca nenhuma. Agora o rótulo é ancorado NA linha da hora
+   (sobe metade da própria altura sobre a borda), em 12px com contraste de
+   texto secundário, e a linha da meia hora é tracejada. */
+.cal-hora{position:relative;height:var(--bloco)}
+.cal-hora>b{position:absolute;top:0;right:7px;transform:translateY(-50%);
+  font-size:12px;font-weight:500;line-height:1;color:var(--secondary);white-space:nowrap;
+  background:var(--panel);padding:2px 0 2px 3px}
+/* O PRIMEIRO RÓTULO (00:00) NÃO SOBE: ali em cima está o cabeçalho dos dias,
+   e meio rótulo escondido atrás dele é o que o print mostrou — duas vezes, e a
+   segunda porque o seletor não casava com nada. `.cal-hora:first-of-type`
+   conta por TAG, e a primeira tag `span` de `.cal-horas` é o `.cal-canto` do
+   fuso: a regra mirava o canto e o 00:00 continuava subindo metade da altura
+   para dentro do cabeçalho. O segundo `span` é que é a primeira hora. */
+.cal-horas>span:nth-of-type(2)>b{transform:none;top:6px}
+.cal-coluna.hoje .cal-hora>b{background:transparent}
+
+.cal-colunas{display:grid;min-width:0}
+.cal-coluna{border-left:1px solid var(--line);min-width:0}
+.cal-coluna:first-child{border-left:0}
+
+/* ALTURA PRÓPRIA, e não a de 52px contada no olho.
+   A sigla é 10px com `letter-spacing`, o número vive num círculo de 30px: com
+   52px de altura e `gap`, a soma passava do espaço e a sigla era a primeira a
+   ser cortada na borda de cima quando a grade rolava. Agora a altura vem do
+   conteúdo (`min-height` com `padding-block`), que é o que não corta.
+
+   `z-index` acima dos blocos e fundo SÓLIDO: o cabeçalho é a única coisa que
+   pode ficar na frente da grade, e fundo translúcido deixava o horário passar
+   por baixo da sigla. */
+.cal-cabeca-dia{position:sticky;top:0;z-index:7;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;width:100%;min-height:62px;padding-block:8px;
+  border-bottom:1px solid var(--line);
+  background:var(--panel);color:var(--muted);font:inherit}
+.cal-coluna.hoje .cal-cabeca-dia{background:color-mix(in srgb,var(--panel) 94%,var(--blue))}
+/* O cabeçalho do dia: sigla em cima, número grande embaixo — e, quando é
+   hoje, o número dentro de um círculo cheio. */
+.cal-cabeca-dia span{font-size:10px;line-height:1.2;text-transform:uppercase;letter-spacing:.8px}
+.cal-cabeca-dia strong{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  font-size:16px;font-weight:600;line-height:1}
+.cal-coluna.hoje .cal-cabeca-dia strong{background:var(--cal-cor);color:#fff!important}
+/* O fuso, no canto de cima da coluna das horas. */
+.cal-canto{display:grid;place-items:center;font-size:9px;color:var(--muted);letter-spacing:.3px}
+/* "Bloquear o dia" virou item de menu do cabeçalho: é uma decisão do dia, e
+   não um horário, então não cabe na grade de meia em meia hora. */
+.cal-dia-menu{position:absolute;top:3px;right:2px}
+.cal-dia-menu>.icon-btn{width:24px;height:24px;min-height:0;padding:0;color:var(--muted)}
+.cal-dia-fundo{position:fixed;inset:0;z-index:18;border:0;background:none;cursor:default}
+.cal-dia-pop{position:absolute;top:26px;right:0;z-index:19;min-width:196px;padding:5px;
+  border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 18px 40px #00000055}
+.cal-dia-pop>button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;
+  color:var(--secondary);font:inherit;font-size:11px;text-align:left;padding:9px 10px;border-radius:7px;
+  cursor:pointer;min-height:40px}
+.cal-dia-pop>button:hover{background:var(--panel-hover);color:var(--text)}
+.cal-dia-pop svg{color:var(--muted);flex-shrink:0}
+.cal-cabeca-dia strong{font-size:15px;color:var(--text)}
+.cal-coluna.hoje .cal-cabeca-dia strong{color:var(--blue)}
+
+.cal-pista{position:relative}
+.cal-grade.editando .cal-pista{touch-action:pan-y}
+.cal-bloco{display:block;width:100%;height:var(--bloco);border:0;border-top:1px solid var(--line);
+  background:none;padding:0;cursor:default}
+/* Em edição todo bloco é alvo: clicar abre ou fecha a meia hora, arrastar
+   marca a faixa. */
+/* HORÁRIO DISPONÍVEL: claro, com textura. CALL: sólida.
+   
+   O verde chapado resolveu o primeiro problema (o horário marcado sumia no
+   fundo escuro) e criou outro: bloco cheio de cor pesa na tela e fica igual
+   a um compromisso. Aqui a distinção é de MATERIAL — disponível é uma área
+   clara, listrada, com barra na lateral; call é um bloco sólido. Olhando de
+   longe dá para dizer o que é o quê sem ler.
+
+   A cor vem de uma variável trocada em Aparência (`data-cor-agenda` no
+   `.app`), e tudo deriva dela: fundo a 16%, listra a 6%, hover a 24%. */
+:root{--cal-cor:#2f6dff;--cal-cor-forte:#0a4fd0}
+.app[data-cor-agenda="verde"]{--cal-cor:#16a34a;--cal-cor-forte:#15803d}
+.app[data-cor-agenda="roxo"]{--cal-cor:#ad8bfa;--cal-cor-forte:#9070e8}
+.app[data-cor-agenda="ciano"]{--cal-cor:#39b9c9;--cal-cor-forte:#2b9dab}
+/* Nomes antigos, ainda usados por regras de hover e pelo pulso. */
+:root{--cal-verde:var(--cal-cor);--cal-verde-forte:var(--cal-cor-forte);--cal-verde-leve:color-mix(in srgb,var(--cal-cor) 15%,transparent)}
+
+.cal-bloco{position:relative}
+.cal-bloco.editavel{cursor:pointer}
+/* Quadrinho livre no hover do PC: tracejado na cor e o horário, para o closer
+   ver onde o clique vai cair antes de clicar. */
+/* `hover: hover` e `pointer: fine`: no aparelho de toque o navegador deixa o
+   `:hover` grudado no último lugar tocado, e o fantasma tracejado aparecia
+   sozinho num quadrinho qualquer. Quem tem mouse vê a prévia; quem tem dedo,
+   não precisa dela. */
+@media (hover: hover) and (pointer: fine) {
+  .cal-bloco.editavel:not(.disponivel):hover{outline:2px dashed var(--cal-cor);outline-offset:-3px;
+    background:color-mix(in srgb,var(--cal-cor) 9%,transparent)}
+  .cal-bloco.editavel:not(.disponivel):hover::after{content:'+ ' attr(data-hora);display:grid;place-items:center;height:100%;
+    color:var(--cal-cor);font-size:11px;font-weight:650;line-height:1;letter-spacing:-.2px}
+}
+
+/* O disponível. O respiro de 2px e os cantos saem das bordas da faixa, não de
+   cada meia hora: por dentro os blocos se encostam e formam um bloco só. */
+/* UMA FAIXA É UM BLOCO SÓ, E DE COR SÓLIDA.
+   As listras diagonais tinham uma intenção — separar "área oferecida" de
+   "compromisso marcado" pelo material — e o preço foi alto: ninguém reconhecia
+   aquilo como horário disponível. E, pior, a faixa aparecia FATIADA, porque
+   cada meia hora é um elemento com `border-top` e a linha da grade era
+   desenhada por dentro do bloco a cada 30 minutos.
+
+   Agora: azul da marca a 22%, sem textura, `z-index` acima das linhas da
+   grade, e `border-top` TRANSPARENTE em todo bloco de dentro da faixa — só as
+   pontas arredondam. A barra cheia da esquerda é um `inset box-shadow`, que
+   não deixa emenda entre uma meia hora e a seguinte. */
+.cal-bloco.disponivel,.cal-bloco.livre{
+  z-index:1;
+  background:color-mix(in srgb,var(--cal-cor) 22%,transparent);
+  border-top-color:transparent;
+  margin-inline:2px;
+  box-shadow:inset 3px 0 0 var(--cal-cor);
+  transition:background-color .15s ease,box-shadow .15s ease;
+}
+/* A linha tracejada da meia hora também não entra na faixa. */
+.cal-bloco.disponivel:nth-child(2n),.cal-bloco.livre:nth-child(2n){border-top-style:solid;border-top-color:transparent}
+.cal-bloco.disponivel.faixa-inicio,.cal-bloco.livre.faixa-inicio{
+  border-top-left-radius:8px;border-top-right-radius:8px;margin-top:2px}
+.cal-bloco.disponivel.faixa-fim,.cal-bloco.livre.faixa-fim{
+  border-bottom-left-radius:8px;border-bottom-right-radius:8px;margin-bottom:2px}
+.cal-bloco.editavel.disponivel:hover,.cal-bloco.livre:hover{
+  background:color-mix(in srgb,var(--cal-cor) 32%,transparent);
+  box-shadow:inset 3px 0 0 var(--cal-cor),0 2px 10px rgba(8,12,28,.28);
+  cursor:pointer}
+/* Em cima do disponível o clique REMOVE, e o quadrinho sob o mouse diz isso. */
+@media (hover: hover) and (pointer: fine) {
+  .cal-bloco.editavel.disponivel:hover>.cal-livre-rotulo{opacity:.25}
+  .cal-bloco.editavel.disponivel:hover::after{content:'− ' attr(data-hora);position:absolute;inset:0;
+    display:grid;place-items:center;color:var(--text);font-size:11px;font-weight:650;line-height:1;letter-spacing:-.2px}
+  /* O SDR não adiciona horário: o livre dele é para marcar call. */
+  .cal-bloco.livre:hover::after{content:'Marcar ' attr(data-hora);position:absolute;inset:0;display:grid;place-items:center;
+    color:var(--text);font-size:11px;font-weight:650;line-height:1}
+  .cal-bloco.livre:hover>.cal-livre-rotulo{opacity:.25}
+}
+
+/* cada hora cheia é linha contínua; a meia hora, tracejada e mais clara */
+.cal-bloco:nth-child(2n){border-top-style:dashed;border-top-color:color-mix(in srgb,var(--line) 55%,transparent)}
+
+/* O rótulo: "Disponível" e, embaixo, o horário da faixa. */
+.cal-pista{container-type:inline-size}
+.cal-livre-rotulo{display:flex;align-items:center;gap:7px;height:100%;padding:0 9px;pointer-events:none;
+  overflow:hidden;white-space:nowrap;transition:opacity .15s ease}
+.cal-livre-rotulo svg{flex-shrink:0;color:var(--cal-cor)}
+.cal-livre-rotulo>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.cal-livre-rotulo b{font-size:12px;font-weight:700;letter-spacing:-.1px;color:var(--text)}
+/* O horário da faixa em cor de TEXTO, e não de texto secundário: ele é a
+   informação que o closer confere depois de clicar, e em cima do bloco azul o
+   secundário sumia. */
+.cal-livre-rotulo small{font-size:11px;font-weight:600;color:var(--text);opacity:.82}
+/* "quando couber": em coluna estreita fica só o horário; mais estreito ainda,
+   só o ícone. */
+@container (max-width: 132px){.cal-livre-rotulo b{display:none}}
+@container (max-width: 92px){.cal-livre-rotulo small{display:none}}
+
+/* O pulso: a cor chega no mesmo quadro do clique, cresce um fio e volta. */
+.cal-bloco.pulsa{animation:calPulso .16s ease-out}
+@keyframes calPulso{from{transform:scale(.97);filter:brightness(1.35)}to{transform:scale(1);filter:none}}
+@media(prefers-reduced-motion:reduce){.cal-bloco.pulsa{animation:none}}
+/* Ocupado é cinza chapado: o que importa ali é "não dá para marcar". */
+.cal-bloco.ocupado{background:color-mix(in srgb,var(--muted) 26%,transparent)}
+.cal-bloco.disponivel.ocupado,.cal-bloco.livre.ocupado{background:color-mix(in srgb,var(--muted) 30%,transparent)}
+.cal-ocupado{display:grid;place-items:center;height:100%;font-size:9px;color:var(--text);
+  letter-spacing:.4px;text-transform:uppercase;opacity:.75}
+
+/* --- a call na grade ------------------------------------------------------ */
+/* A CALL É SÓLIDA. Compromisso marcado é outra natureza de coisa: ele ocupa
+   o horário, não oferece. Disponível é área clara e listrada; call é bloco
+   cheio, com o nome do lead em negrito e texto branco. */
+.cal-call{position:absolute;left:4px;right:4px;display:flex;flex-direction:column;justify-content:center;
+  gap:1px;padding:5px 9px;border-radius:8px;border:0;cursor:pointer;z-index:2;
+  text-align:left;overflow:hidden;background:var(--cal-evento,#6796ff);color:#fff;
+  box-shadow:0 1px 3px rgba(8,12,28,.3);transition:transform .15s cubic-bezier(.2,.8,.2,1),box-shadow .15s ease}
+.cal-call b{font-size:11px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-call small{font-size:10px;color:#ffffffd6}
+.cal-call:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(8,12,28,.4)}
+/* A cor diz em que pé está a call. */
+.etapa-agendada{--cal-evento:#4f7fe8}
+.etapa-feita{--cal-evento:#8b6fd6}
+.etapa-win{--cal-evento:#17955f}
+.etapa-loss{--cal-evento:#d2415c}
+.etapa-fup{--cal-evento:#d4762f}
+
+/* A linha da hora, que é o que diz "você está aqui". A bolinha fica na ponta
+   esquerda, como no calendário que todo mundo já usa. */
+.cal-agora{position:absolute;left:0;right:0;height:2px;background:#ec7d91;z-index:4;pointer-events:none}
+.cal-agora::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;
+  background:#ec7d91;box-shadow:0 0 0 2px color-mix(in srgb,#ec7d91 25%,transparent)}
+/* A coluna de hoje se destaca do resto sem gritar. */
+.cal-coluna.hoje{background:color-mix(in srgb,var(--cal-cor) 5%,transparent)}
+
+/* --- mês ------------------------------------------------------------------ */
+.cal-mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cal-mes-cabeca{background:var(--panel);padding:9px;text-align:center;font-size:9px;
+  text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.cal-mes-dia{background:var(--panel);min-height:98px;border:0;padding:7px;text-align:left;cursor:pointer;
+  display:flex;flex-direction:column;gap:4px;color:var(--secondary);font:inherit}
+.cal-mes-dia:hover{background:var(--panel-hover)}
+.cal-mes-dia.fora{opacity:.42}
+.cal-mes-dia.hoje>span{background:var(--blue);color:#0c1530;border-radius:50%;width:22px;height:22px;display:grid;place-items:center}
+.cal-mes-dia>span{font-size:11px;font-weight:600}
+.cal-mes-calls{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cal-mes-calls em{font-style:normal;font-size:9px;padding:2px 5px;border-radius:4px;border-left:2px solid;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-mes-calls .mais{border:0;color:var(--muted);padding-left:0}
+
+/* --- a chave do que o clique marca -----------------------------------------
+   Fica fixa no topo da agenda porque vale para TODOS os cliques seguintes.
+   Antes era um par de botões dentro de um modal que abria por cima do
+   calendário — e perguntar "é toda semana?" a cada meia hora marcada é o tipo
+   de pergunta que ninguém quer responder quarenta vezes. */
+.cal-modo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:11px 13px;
+  border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.cal-modo-chave{display:inline-flex;gap:3px;background:var(--input);border:1px solid var(--line);
+  border-radius:9px;padding:3px;flex-shrink:0}
+.cal-modo-chave>button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;
+  color:var(--muted);font:inherit;font-size:11px;padding:8px 13px;border-radius:7px;cursor:pointer;
+  min-height:36px;white-space:nowrap}
+.cal-modo-chave>button.ativo{background:var(--panel);color:var(--text)}
+.cal-modo-chave svg{color:var(--muted)}
+.cal-modo-chave>button.ativo svg{color:#8fd4b8}
+.cal-modo-dica{margin:0;font-size:10px;color:var(--muted);line-height:1.6;min-width:0}
+
+/* --- celular -------------------------------------------------------------- */
+@media(max-width:900px){
+  .cal-corpo{grid-template-columns:minmax(0,1fr)}
+  /* O mini calendário vira uma gaveta no topo: ocupa a tela toda aberto e
+     some fechado, que é o que faz sentido quando a grade é o conteúdo. */
+  /* Virou botão de verdade (abre e fecha a gaveta), então precisa de altura
+     de botão: 19px é menos da metade do que o dedo alcança. */
+  .cal-mini-toggle{cursor:pointer;padding:10px 2px;min-height:44px}
+  .cal-mini:not(.aberto) .cal-mini-grade{display:none}
+  .cal-mini.aberto .cal-mini-grade{margin-top:12px}
+}
+
+@media(max-width:760px){
+  .cal-topo{gap:10px}
+  .cal-nav{width:100%}
+  .cal-titulo{flex:1;font-size:13px}
+  .cal-acoes{width:100%}
+  .cal-filtro{flex:1;min-width:0}
+  .cal-vistas{flex:1}
+  .cal-vistas>button{flex:1;font-size:10px;padding:8px 4px;min-height:40px}
+  .cal-grade{grid-template-columns:52px minmax(0,1fr)}
+  .cal-hora>b{font-size:11px;right:5px}
+  .cal-call b{font-size:9px}
+  .cal-mes-dia{min-height:74px;padding:5px}
+  .cal-mes-calls em{font-size:8px}
+  /* A altura agora vem da tela inteira (`.page-agenda`), não de um teto
+     calculado por tela. */
+  .cal-grade{min-height:220px}
+  .cal-modo{padding:10px;gap:9px}
+  .cal-modo-chave{width:100%}
+  .cal-modo-chave>button{flex:1;justify-content:center;font-size:10px;padding:8px 6px;min-height:42px}
+  .cal-modo-dica{font-size:9px}
+  .cal-dia-menu{top:2px;right:0}
+  .cal-dia-pop{min-width:170px}
+}
+
+/* As quatro cores oferecidas em Aparência. A bolinha é a própria cor: não
+   precisa de rótulo ao lado para a pessoa entender o que está escolhendo. */
+.cores-agenda{display:flex;gap:9px;align-items:center}
+.cor-bolinha{width:26px;height:26px;padding:0;border-radius:50%;cursor:pointer;
+  background:var(--bolinha);border:2px solid transparent;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--bolinha) 45%,transparent);
+  transition:transform .15s cubic-bezier(.2,.8,.2,1),box-shadow .15s ease}
+.cor-bolinha:hover{transform:scale(1.08)}
+.cor-bolinha.ativa{border-color:var(--panel);box-shadow:0 0 0 2px var(--bolinha)}
+.cor-bolinha:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.cor-bolinha{transition:none}}
+
+/* --- a coluna da esquerda, estilo calendário ------------------------------ */
+.cal-lateral{display:flex;flex-direction:column;gap:14px;min-width:0}
+/* A ação principal da tela em cima de tudo, como num calendário: pílula
+   grande, ícone à esquerda, sombra leve. */
+.cal-acao-principal{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;
+  padding:13px 20px 13px 16px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+  color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  box-shadow:0 1px 3px rgba(8,12,28,.25);
+  transition:transform .15s cubic-bezier(.2,.8,.2,1),box-shadow .15s ease,background-color .15s ease}
+.cal-acao-principal svg{color:var(--cal-cor)}
+.cal-acao-principal:hover{background:var(--panel-hover);box-shadow:0 4px 12px rgba(8,12,28,.3);transform:translateY(-1px)}
+.cal-acao-principal:active{transform:translateY(0)}
+
+/* Quem aparece na grade: uma lista com caixa de seleção colorida por pessoa,
+   na mesma cor do bloco da call dela. */
+.cal-pessoas{display:flex;flex-direction:column;gap:3px;padding:13px;border:1px solid var(--line);
+  border-radius:11px;background:var(--panel)}
+.cal-pessoas h3{margin:0 0 7px;font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.cal-pessoa{display:flex;align-items:center;gap:9px;min-height:36px;font-size:12px;color:var(--secondary);cursor:pointer}
+.cal-pessoa input{width:16px;height:16px;accent-color:var(--cal-cor);flex-shrink:0;cursor:pointer}
+.cal-pessoa i{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+.cal-pessoa:hover{color:var(--text)}
+
+/* As cores de closer, as mesmas do pipeline. */
+:root{--closer-0:#6796ff;--closer-1:#ad8bfa;--closer-2:#51c5ad;--closer-3:#f2b76b;--closer-4:#ec8ca5;--closer-5:#7ecbdd}
+
+/* --- a barra de cima ------------------------------------------------------ */
+.cal-data{margin:0 0 0 8px;font-size:19px;font-weight:600;letter-spacing:-.4px;white-space:nowrap}
+.cal-intervalo{font-size:11px;color:var(--muted);white-space:nowrap;margin-left:2px}
+.cal-hoje{border-radius:999px;padding:8px 16px}
+.cal-vista-escolha{min-width:122px}
+.cal-vista-escolha select{border:1px solid var(--line);border-radius:999px;padding:0 30px 0 14px;min-height:40px;background:var(--panel)}
+@media(max-width:1180px){.cal-data{font-size:16px}.cal-intervalo{display:none}}
+
+/* --- o cartão do horário -------------------------------------------------- */
+.cal-cartao{position:fixed;z-index:140;width:328px;display:flex;flex-direction:column;
+  border:1px solid var(--line);border-radius:14px;background:var(--panel);
+  box-shadow:0 18px 44px rgba(6,9,18,.5),0 2px 8px rgba(6,9,18,.35);
+  animation:cartaoEntra .15s cubic-bezier(.2,.8,.2,1)}
+@keyframes cartaoEntra{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cal-cartao{animation:none}}
+.cal-cartao-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 10px 13px 16px}
+.cal-cartao-tipo{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:-.2px}
+.cal-cartao-tipo svg{color:var(--cal-cor)}
+.cal-cartao-abas{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line)}
+.cal-cartao-abas>button{flex:1;min-height:38px;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;
+  cursor:pointer;border-bottom:2px solid transparent;transition:color .15s ease,border-color .15s ease}
+.cal-cartao-abas>button.ativa{color:var(--text);font-weight:600;border-bottom-color:var(--cal-cor)}
+.cal-cartao-corpo{display:flex;flex-direction:column;gap:13px;padding:15px 16px}
+/* A data numa linha, as horas na outra: em 328px as três pílulas na mesma
+   linha quebravam no meio e o "até" sobrava sozinho. */
+.cal-pilulas{display:grid;grid-template-columns:auto auto auto;gap:7px;align-items:center;justify-content:start}
+.cal-pilulas>.cal-pilula:first-child{grid-column:1/-1}
+.cal-pilula{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;
+  background:var(--input);border:1px solid var(--line);font-size:12px;color:var(--secondary)}
+.cal-pilula.editavel{padding:0;overflow:hidden}
+.cal-pilula.editavel select{min-height:34px;padding:0 10px;border:0;background:none;color:var(--text);
+  font:inherit;font-size:12px;cursor:pointer}
+.cal-ate{font-size:11px;color:var(--muted)}
+.cal-cartao-campo{display:flex;flex-direction:column;gap:6px;font-size:11px;color:var(--secondary)}
+.cal-cartao-campo select{min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--input);
+  color:var(--text);padding:0 30px 0 11px;width:100%}
+.cal-cartao-quando{margin:0;font-size:12px;color:var(--secondary);display:flex;flex-direction:column;gap:3px}
+.cal-cartao-quando b{font-size:15px;color:var(--text);letter-spacing:-.3px}
+.cal-cartao-quem{margin:0;font-size:11px;color:var(--muted)}
+.cal-cartao-nota{margin:0;font-size:11px;line-height:1.6;color:var(--muted)}
+/* O AVISO DA FAIXA CURTA. Laranja, e não vermelho: não é erro — o closer pode
+   querer meia hora mesmo —, é a consequência que ninguém vê daqui. O botão de
+   estender fica dentro do aviso, porque dizer "não vai funcionar" sem a saída
+   ao lado é metade do conserto. */
+.cal-cartao-curto{display:grid;grid-template-columns:auto 1fr;gap:8px 9px;align-items:start;
+  padding:11px 12px;border:1px solid #f0bd6555;border-radius:11px;background:#f0bd6514}
+.cal-cartao-curto>svg{color:#f0bd65;margin-top:1px}
+.cal-cartao-curto>span{font-size:11px;line-height:1.6;color:var(--text)}
+.cal-cartao-curto>.btn{grid-column:2;justify-content:center;min-height:36px;font-size:11px}
+.cal-cartao-pe{display:flex;flex-direction:column;gap:7px;padding:0 16px 16px}
+.cal-cartao-pe>.btn{justify-content:center;min-height:42px}
+.cal-cartao-pe>.btn.perigo{background:#e4788c;border-color:#ec8ca5;color:#2a0d14;font-weight:650}
+.cal-cartao-pe>.btn.perigo:hover{background:#ec8ca5}
+/* A pergunta antes de apagar. Ocupa o lugar dos botões, no mesmo cartão:
+   a pessoa continua vendo o horário e o dia enquanto decide. */
+.cal-cartao-confirma{display:grid;gap:9px;padding:13px;border:1px solid #ec8ca544;border-radius:12px;background:#e4788c12}
+.cal-confirma-titulo{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:650;color:var(--text)}
+.cal-confirma-titulo svg{color:#ec8ca5;flex-shrink:0}
+.cal-cartao-confirma .cal-cartao-nota{margin:0}
+.cal-confirma-botoes{display:flex;gap:8px}
+.cal-confirma-botoes>.btn{flex:1;justify-content:center;min-height:42px}
+.cal-confirma-botoes>.btn.perigo{background:#e4788c;border-color:#ec8ca5;color:#2a0d14;font-weight:650}
+.cal-confirma-botoes>.btn.perigo:hover{background:#ec8ca5}
+
+/* O bloco provisório: o horário escolhido, ainda não salvo. */
+.cal-bloco.provisorio{background:color-mix(in srgb,var(--cal-cor) 30%,transparent);
+  outline:2px dashed var(--cal-cor);outline-offset:-2px;animation:provisorioEntra .15s ease-out}
+/* No bloco provisório o "+ 05:00" do hover não faz sentido: o horário já foi
+   escolhido e está escrito no cartão ao lado. */
+.cal-bloco.provisorio::after{content:none!important}
+@keyframes provisorioEntra{from{opacity:.3}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cal-bloco.provisorio{animation:none}}
+
+@media(max-width:900px){
+  /* No celular o cartão é folha de baixo, no alcance do polegar. */
+  .cal-cartao{left:8px!important;right:8px;top:auto!important;bottom:calc(10px + var(--inset-base));
+    width:auto;border-radius:18px}
+  .cal-cartao-pe>.btn{min-height:48px}
+  .cal-pilula,.cal-pilula.editavel select{min-height:40px;font-size:13px}
+}
+
+/* --- a escolha do closer (a primeira tela do SDR) ------------------------- */
+.cal-escolha{display:flex;flex-direction:column;gap:20px;padding:8px 2px}
+.cal-escolha-topo h2{margin:0 0 5px;font-size:21px;letter-spacing:-.5px}
+.cal-escolha-topo p{margin:0;font-size:12px;color:var(--muted)}
+.cal-escolha-grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.cal-escolha-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;
+  padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel);
+  color:var(--secondary);font:inherit;text-align:left;cursor:pointer;min-height:168px;
+  transition:transform .15s cubic-bezier(.2,.8,.2,1),box-shadow .15s ease,border-color .15s ease}
+/* Só com mouse: no toque o :hover gruda depois do dedo e o card fica 2px
+   fora do lugar. */
+@media(hover:hover){.cal-escolha-card:hover{transform:translateY(-2px);border-color:var(--cor-closer);
+  box-shadow:0 10px 26px rgba(6,9,18,.32)}}
+.cal-escolha-card:active{transform:translateY(0)}
+.cal-escolha-avatar{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
+  background:color-mix(in srgb,var(--cor-closer) 18%,transparent);color:var(--cor-closer);
+  border:1px solid color-mix(in srgb,var(--cor-closer) 35%,transparent);
+  font-size:15px;font-weight:650;line-height:1;margin-bottom:4px}
+.cal-escolha-card>strong{font-size:15px;color:var(--text);letter-spacing:-.2px}
+.cal-escolha-linha{display:flex;align-items:center;gap:7px;font-size:11px;line-height:1.5;color:var(--muted)}
+.cal-escolha-linha svg{color:var(--cor-closer);flex-shrink:0}
+.cal-escolha-linha b{color:var(--text);font-weight:600}
+@media(max-width:1180px){.cal-escolha-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Em 390px dois cards por linha espremem o nome e as duas linhas de número:
+   um por linha é o que se lê de relance com o celular na mão. */
+@media(max-width:560px){.cal-escolha-grade{grid-template-columns:minmax(0,1fr)}}
+.cal-escolha-semana{color:var(--muted)}
+
+/* As duas perguntas da tela de escolha: por closer, ou por horário. */
+.cal-escolha-abas{display:inline-flex;gap:4px;margin-top:12px;padding:3px;
+  border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.cal-escolha-abas button{padding:7px 15px;min-height:34px;border:0;border-radius:999px;
+  background:transparent;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
+.cal-escolha-abas button.ativa{background:#6796ff26;color:var(--text);font-weight:600}
+.cal-escolha-abas button:hover:not(.ativa){color:var(--text)}
+
+/* --- "Ver todos juntos": uma linha por horário, com quem está livre ------- */
+/* A pergunta aqui é "quem pode atender às 10:00?", e não "como está a agenda
+   do Fulano". Por isso é lista e não grade: a grade de quatro agendas
+   sobrepostas é justamente o que ninguém conseguia ler. */
+.cal-todos{display:flex;flex-direction:column;gap:22px}
+.cal-todos-vazio{margin:0;padding:22px;border:1px dashed var(--line);border-radius:14px;
+  color:var(--muted);font-size:12.5px;text-align:center}
+.cal-todos-dia>h3{margin:0 0 9px;font-size:12px;font-weight:650;letter-spacing:.6px;
+  text-transform:uppercase;color:var(--muted)}
+.cal-todos-linhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+.cal-todos-item{display:flex;flex-direction:column}
+.cal-todos-hora{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;
+  padding:10px 13px;border:1px solid var(--line);border-radius:13px;background:var(--panel);
+  color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.cal-todos-hora:hover{border-color:#6796ff8a;background:var(--panel-hover)}
+.cal-todos-item.aberto>.cal-todos-hora{border-color:#6796ff99;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.cal-todos-hora>b{font-size:15px;font-weight:650;letter-spacing:-.3px;flex-shrink:0}
+.cal-todos-conta{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-todos-conta svg{flex-shrink:0}
+.cal-todos-pontos{display:flex;margin-left:auto;flex-shrink:0}
+.cal-todos-pontos i{display:grid;place-items:center;width:23px;height:23px;margin-left:-6px;
+  border:2px solid var(--panel);border-radius:50%;color:#0e1626;font-size:9px;font-weight:700;
+  font-style:normal;line-height:1}
+.cal-todos-pontos i.mais{background:var(--line);color:var(--text)}
+/* Quem atende: abre colado na linha do horário, para a escolha não virar
+   modal — dois toques e a call está marcada. */
+.cal-todos-quem{display:flex;flex-direction:column;border:1px solid #6796ff99;border-top:0;
+  border-radius:0 0 13px 13px;background:var(--panel);overflow:hidden}
+.cal-todos-quem button{display:flex;align-items:center;gap:9px;min-height:44px;padding:9px 13px;
+  border:0;border-top:1px solid var(--line);background:transparent;color:var(--text);
+  font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+.cal-todos-quem button:hover{background:var(--panel-hover)}
+.cal-todos-quem i{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;
+  color:#0e1626;font-size:9px;font-weight:700;font-style:normal;line-height:1;flex-shrink:0}
+@media(max-width:560px){
+  .cal-todos-linhas{grid-template-columns:minmax(0,1fr)}
+  .cal-escolha-abas{display:flex;width:100%}
+  .cal-escolha-abas button{flex:1;text-align:center}
+}
+
+/* De quem é a agenda que está aberta, na barra de cima. */
+.cal-de-quem{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.cal-de-quem>i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  color:#0e1626;font-size:11px;font-weight:700;font-style:normal;line-height:1}
+.cal-de-quem>strong{font-size:15px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A SAÍDA PARA A LISTA DE TODOS OS CLOSERS.
+   Era um "Trocar" de 11px cinza, e o SDR não o reconhecia como caminho de
+   volta. Agora tem cor de ação, altura de alvo de toque (36px, o mínimo que
+   não erra no celular) e o rótulo é o DESTINO, não o verbo. */
+.cal-trocar{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 13px;
+  border:1px solid #6796ff66;border-radius:999px;background:#6796ff1f;
+  color:var(--text);font:inherit;font-size:12.5px;font-weight:550;cursor:pointer;
+  white-space:nowrap;flex-shrink:0}
+.cal-trocar:hover{background:#6796ff33;border-color:#6796ff99}
+.cal-trocar svg{flex-shrink:0}
+/* Em 390px o rótulo inteiro empurrava o nome do closer para fora da barra: a
+   palavra que importa é "Todos", e o nome acessível (`aria-label`) continua
+   inteiro nas duas larguras. */
+.cal-trocar .curto{display:none}
+@media (max-width:560px){
+  .cal-trocar .longo{display:none}
+  .cal-trocar .curto{display:inline}
+}
+
+/* --- as pílulas de horário (a visão de quem marca call) ------------------- */
+/* O SDR não precisa saber onde a faixa começa e termina: precisa saber QUE
+   HORAS dá para marcar. Então a faixa vira fundo e os horários viram botões,
+   um por call que cabe — como numa página de agendamento. */
+.cal-slot{position:absolute;left:4px;right:4px;z-index:2;display:flex;align-items:center;justify-content:center;
+  border:1px solid color-mix(in srgb,var(--cal-cor) 45%,transparent);border-radius:8px;
+  background:color-mix(in srgb,var(--cal-cor) 22%,var(--panel));
+  color:var(--text);font:inherit;font-size:12px;font-weight:600;letter-spacing:-.1px;cursor:pointer;
+  transition:transform .15s cubic-bezier(.2,.8,.2,1),box-shadow .15s ease,background-color .15s ease}
+.cal-slot{gap:7px}
+.cal-slot>span{pointer-events:none}
+/* "Marcar" ESCRITO, e não só no hover: no celular não existe hover, e o botão
+   com a hora solta não dizia que era clicável. Em coluna estreita a palavra
+   sai e fica a hora, que é o essencial. */
+.cal-slot>em{pointer-events:none;font-style:normal;font-size:11px;font-weight:500;opacity:.78}
+@container (max-width: 118px){.cal-slot>em{display:none}}
+.cal-slot:hover{background:var(--cal-cor);border-color:var(--cal-cor);color:#fff;
+  transform:translateY(-1px);box-shadow:0 6px 16px rgba(8,12,28,.4)}
+.cal-slot:hover>em{opacity:1}
+.cal-slot:active{transform:translateY(0)}
+.cal-slot:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* O que já passou fica apagado e fora do caminho. */
+/* O QUE JÁ PASSOU sai do caminho, mas continua LEGÍVEL. Com opacidade 0,3 e
+   metade da saturação, em cima do fundo já escurecido do dia passado, o bloco
+   virava um vazio acinzentado — não dava para dizer se o closer tinha aberto
+   horário naquele dia ou não, e é isso que se olha para conferir a semana. */
+.cal-bloco.passou{opacity:.6}
+.cal-coluna.passado{background:color-mix(in srgb,#000 10%,transparent)}
+.cal-coluna.passado .cal-bloco.disponivel{opacity:.62;filter:saturate(.85)}
+
+/* A primeira linha não pode nascer escondida atrás do cabeçalho dos dias. */
+.cal-grade{scroll-padding-top:66px}
+
+/* --- confirmar a call (o cartão que substituiu o modal) ------------------- */
+.cal-confirmar{position:fixed;z-index:140;width:330px;display:flex;flex-direction:column;
+  border:1px solid var(--line);border-radius:14px;background:var(--panel);
+  box-shadow:0 18px 44px rgba(6,9,18,.5),0 2px 8px rgba(6,9,18,.35);
+  animation:cartaoEntra .15s cubic-bezier(.2,.8,.2,1)}
+.cal-confirmar-corpo{display:flex;flex-direction:column;gap:13px;padding:14px 16px}
+.cal-confirmar-linha{display:flex;align-items:center;gap:9px;margin:0;font-size:12px;color:var(--secondary)}
+.cal-confirmar-linha svg{color:var(--cal-cor);flex-shrink:0}
+.cal-confirmar-linha b{color:var(--text);font-weight:600}
+.cal-confirmar-avatar{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  color:#0e1626;font-size:11px;font-weight:700;font-style:normal;line-height:1}
+.cal-busca{display:flex;align-items:center;gap:8px;padding:0 11px;min-height:40px;
+  border:1px solid var(--line);border-radius:9px;background:var(--input)}
+.cal-busca svg{color:var(--muted);flex-shrink:0}
+.cal-busca input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:12px;outline:none}
+.cal-lead-lista{display:flex;flex-direction:column;gap:2px;margin-top:7px;max-height:186px;overflow:auto}
+.cal-lead-lista>button{display:flex;flex-direction:column;gap:1px;align-items:flex-start;
+  padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--secondary);
+  font:inherit;text-align:left;cursor:pointer;min-height:42px}
+.cal-lead-lista>button:hover{background:var(--panel-hover)}
+.cal-lead-lista b{font-size:12px;color:var(--text);font-weight:600}
+.cal-lead-lista small{font-size:10px;color:var(--muted)}
+.cal-lead-vazio{margin:4px 10px;font-size:11px;color:var(--muted)}
+.cal-lead-novo{flex-direction:row!important;align-items:center!important;gap:7px!important;
+  color:var(--cal-cor)!important;font-size:12px;font-weight:600;border-top:1px solid var(--line)!important;
+  border-radius:0 0 8px 8px!important;margin-top:4px}
+/* O lead escolhido: ficha com o nome, o contato e um X para tirar.
+   Era um "trocar" em texto de 11px — alvo pequeno demais para o polegar, e
+   quem olhava o cartao no celular nao tinha certeza de que a escolha pegou. */
+.cal-lead-escolhido{display:flex;align-items:center;gap:9px;padding:8px 8px 8px 11px;
+  border:1px solid var(--cal-cor);border-radius:9px;background:var(--input)}
+.cal-lead-escolhido>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cal-lead-escolhido b{font-size:12px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-lead-escolhido small{font-size:10px;color:var(--muted)}
+.cal-lead-tirar{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;
+  border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+.cal-lead-tirar:hover{background:var(--panel-hover);color:var(--text)}
+.cal-confirmar .cal-cartao-campo textarea{min-height:52px;padding:9px 11px;border:1px solid var(--line);
+  border-radius:9px;background:var(--input);color:var(--text);font:inherit;font-size:12px;resize:vertical}
+.cal-confirmar-erro{margin:0;font-size:11px;color:#e9909f}
+.cal-confirmar-pe{flex-direction:row;gap:8px}
+.cal-confirmar-pe>.btn{flex:1;justify-content:center}
+
+@media(max-width:900px){
+  /* No celular vira folha de baixo, como o resto dos cartões da Agenda.
+     `--teclado` é medido pela `visualViewport` no componente: no iOS o
+     `position:fixed` se ancora na janela de LAYOUT, que não encolhe quando o
+     teclado abre — sem isto a folha fica atrás dele e a barra de acessórios
+     cobre Cancelar e Agendar. */
+  .cal-confirmar{left:8px!important;right:8px;top:auto!important;
+    bottom:calc(10px + var(--inset-base) + var(--teclado,0px));width:auto;border-radius:18px;
+    max-height:calc(100dvh - var(--teclado,0px) - 24px)}
+  /* O corpo é quem rola, e o pé fica parado: com o teclado aberto sobram
+     poucos centímetros, e o botão que grava a call não pode ser o que sai da
+     tela primeiro. */
+  .cal-confirmar-corpo{overflow:auto;min-height:0}
+  .cal-confirmar-pe{flex-shrink:0}
+  .cal-lead-lista{max-height:min(186px,30dvh)}
+  .cal-lead-lista>button{min-height:48px}
+  .cal-lead-tirar{width:40px;height:40px}
+  .cal-confirmar-pe>.btn{min-height:48px}
+}
+
+/* O histórico da agenda: painel à direita, por cima da grade. Não é modal de
+   tela cheia porque a pessoa precisa continuar vendo a semana enquanto decide
+   o que repor. */
+.cal-hist-fundo{position:fixed;inset:0;z-index:118;border:0;background:rgba(6,9,18,.5)}
+.cal-hist{position:fixed;top:0;right:0;bottom:0;z-index:119;width:min(420px,100vw);display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(4,7,16,.5)}
+.cal-hist>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px 14px;border-bottom:1px solid var(--line)}
+.cal-hist>header>span{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:650;color:var(--text)}
+.cal-hist-nota{margin:0;padding:13px 16px;font-size:11px;line-height:1.6;color:var(--muted);border-bottom:1px solid var(--line)}
+.cal-hist-lista{flex:1;min-height:0;overflow:auto;padding:8px 10px 18px}
+.cal-hist-lista>article{display:flex;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid var(--line)}
+.cal-hist-lista>article>div{flex:1;min-width:0;display:grid;gap:3px}
+.cal-hist-lista b{font-size:12.5px;font-weight:600;color:var(--text)}
+.cal-hist-lista small{font-size:11px;color:var(--muted);line-height:1.5}
+.cal-hist-lista .btn{min-height:36px;padding:8px 11px;font-size:11px;gap:6px;flex-shrink:0}
+.cal-hist-lista>article.desfeita b{color:var(--muted);text-decoration:line-through}
+.cal-hist-selo{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:4px 9px;flex-shrink:0}
+.cal-hist-vazio,.cal-hist-carregando{padding:26px 10px;text-align:center;font-size:12px;color:var(--muted)}
+@media (max-width:760px){
+  .cal-hist{width:100vw;top:auto;height:82dvh;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0}
+  .cal-hist-lista .btn{min-height:44px}
+}

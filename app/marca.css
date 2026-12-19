@@ -1,0 +1,46 @@
+/* A MARCA — o quadrado navy com o "N" prateado.
+ *
+ * Até 01/12 era o "n" MINÚSCULO branco num quadrado azul claro (#5e8aff). A
+ * arte nova é outra: fundo navy quase preto, um feixe de luz azul no canto e a
+ * letra em prateado metálico com reflexo. O maiúsculo não é só gosto — num
+ * favicon de 16px o "n" minúsculo perde a diferença entre as duas pernas e
+ * vira um borrão; o "N" guarda a diagonal, que é o que o olho reconhece.
+ *
+ * Carrega depois do `globals.css` para sobrepor `.logo-mark` sem reescrever a
+ * linha minificada de lá. O MESMO desenho sai em PNG e SVG por
+ * `scripts/gerar-icones-pwa.py` — favicon, ícone do manifest e ícone do
+ * iPhone; mexer na cor aqui pede rodar o script, senão a marca do menu e a da
+ * tela de início discordam.
+ */
+.logo-mark {
+  /* O navy com o brilho no canto superior esquerdo, como no ícone. */
+  background-color: #000817;
+  background-image: radial-gradient(circle at 0% 0%, #0469d08f, transparent 72%);
+  /* O prateado: claro em cima, escuro embaixo, com o reflexo diagonal no meio.
+     `background-clip: text` pinta o degradê DENTRO da letra — `color` sozinho
+     não tem como fazer degradê. */
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  /* Dois planos: o degradê da letra na frente, o fundo do quadrado atrás. O
+     `background-clip: text` vale só para a primeira camada, então a ordem
+     aqui é o que separa a letra do quadrado. */
+  background-image:
+    linear-gradient(160deg, #f5f5f5 0%, #ffffff 46%, #f5f5f5 58%, #a9adb8 100%),
+    radial-gradient(circle at 0% 0%, #0469d08f, transparent 72%);
+  background-clip: text, border-box;
+  -webkit-background-clip: text, border-box;
+  /* O "N" maiúsculo é mais largo que o "n": o aperto de letra e o recuo à
+     direita que existiam para o minúsculo deixavam a letra fora do meio. */
+  letter-spacing: 0;
+  padding-right: 0;
+  font-size: 25px;
+  line-height: 34px;
+  border: 1px solid #0a2a55;
+  box-shadow: 0 4px 14px #0469d01f;
+}
+/* A marca grande da tela de login e de definir senha. */
+.boot > .logo-mark {
+  font-size: 34px;
+  line-height: 48px;
+}

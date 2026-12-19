@@ -1,0 +1,428 @@
+{
+  "aprovadoEm": "2026-11-18",
+  "produtos": [
+    {
+      "platform": "cakto",
+      "externalId": "3cb12acc-bb6b-4467-86b5-c8f53409ed10",
+      "name": "Protocolo Militar Corpo de Aço - 21 Dias",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 4172
+    },
+    {
+      "platform": "cakto",
+      "externalId": "1d1bb0f1-c91f-4f6a-b7d3-e61876c730fc",
+      "name": "Plano Alimentar perda de gordura",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 589
+    },
+    {
+      "platform": "cakto",
+      "externalId": "910e988f-f126-475b-8a99-8eacf2ea787e",
+      "name": "Acelerador de Resultados na Calistenia",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 507
+    },
+    {
+      "platform": "cakto",
+      "externalId": "c4330eb1-7c38-4a41-8431-c523cddd0375",
+      "name": "+500 Questões OAB Comentadas",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 453
+    },
+    {
+      "platform": "cakto",
+      "externalId": "7b3ac274-7a8a-482f-91b5-62997f6e6818",
+      "name": "Plano Avançado – Mantenha o Corpo de Aço Após 21 dias",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 402
+    },
+    {
+      "platform": "cakto",
+      "externalId": "dd0815ef-bd5e-4bfa-b573-481e965d09d3",
+      "name": "Low Ticket Automatizado",
+      "line": "LTA",
+      "inBuyerBase": true,
+      "vendasPagas": 330
+    },
+    {
+      "platform": "cakto",
+      "externalId": "eac46252-a752-4bb2-bd5c-3c3bf9cddbce",
+      "name": "RatoAds Starter",
+      "line": "RATO_ADS",
+      "inBuyerBase": true,
+      "vendasPagas": 205
+    },
+    {
+      "platform": "cakto",
+      "externalId": "7204f8a2-caf2-4de6-9308-0e761a75649e",
+      "name": "RatoAds Premium",
+      "line": "RATO_ADS",
+      "inBuyerBase": true,
+      "vendasPagas": 91
+    },
+    {
+      "platform": "cakto",
+      "externalId": "6b2ae798-c22c-4f03-b39f-94f3d77987ee",
+      "name": "Combo Mapas + Vade Mecum OAB",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 88
+    },
+    {
+      "platform": "cakto",
+      "externalId": "1b5b0cd8-210b-436e-b956-509eb4574d34",
+      "name": "Protocolo Militar Corpo de Aço - 21 Dias",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 61
+    },
+    {
+      "platform": "cakto",
+      "externalId": "25dff89d-4714-4a13-93af-70f596c3bb00",
+      "name": "Vade Mecum OAB",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 50
+    },
+    {
+      "platform": "cakto",
+      "externalId": "fdea6385-2ecb-45d7-b3ae-324251c8abac",
+      "name": "Mapas Mentais de Direito",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 48
+    },
+    {
+      "platform": "cakto",
+      "externalId": "16ddc56a-9097-470a-9f2d-23131dba0a71",
+      "name": "LTG - Low Ticket Global",
+      "line": "LTG",
+      "inBuyerBase": true,
+      "vendasPagas": 43
+    },
+    {
+      "platform": "cakto",
+      "externalId": "735250e4-92ad-4d58-82ea-e275644ba12b",
+      "name": "Low Ticket Mapeado",
+      "line": "OUTROS",
+      "inBuyerBase": false,
+      "vendasPagas": 23
+    },
+    {
+      "platform": "cakto",
+      "externalId": "d429abba-b538-4205-b83a-2dadfcc9b899",
+      "name": "Megapack Validado",
+      "line": "LTA",
+      "inBuyerBase": true,
+      "vendasPagas": 22
+    },
+    {
+      "platform": "cakto",
+      "externalId": "324ca8ac-2d51-4b92-a20a-e2f5f113ad10",
+      "name": "Mentoria - AdsBorba",
+      "line": "MENTORIA",
+      "inBuyerBase": false,
+      "vendasPagas": 21
+    },
+    {
+      "platform": "cakto",
+      "externalId": "e7ab73e8-5451-4b92-bad1-18e5f2ffe82f",
+      "name": "+250 Dinâmicas para Direito",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 17
+    },
+    {
+      "platform": "cakto",
+      "externalId": "21cf830c-d60e-48bb-9774-b8bf2854550e",
+      "name": "Figurinhas Lucrativas",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 17
+    },
+    {
+      "platform": "cakto",
+      "externalId": "5e3b9fe5-417c-49e4-a391-0e3e0f5ed00c",
+      "name": "Acelerador de Resultados OAB",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 16
+    },
+    {
+      "platform": "cakto",
+      "externalId": "e880852c-68c3-4d4c-bc9c-9a03eacab3f9",
+      "name": "Ofertas Globais Prontas Pra Rodar",
+      "line": "LTG",
+      "inBuyerBase": true,
+      "vendasPagas": 14
+    },
+    {
+      "platform": "cakto",
+      "externalId": "9f70c2bf-3c9a-4681-9468-ecf1eeae90a1",
+      "name": "Mega Pack Global Validado",
+      "line": "LTG",
+      "inBuyerBase": true,
+      "vendasPagas": 12
+    },
+    {
+      "platform": "cakto",
+      "externalId": "4926c7a8-387c-41d4-9baf-58b3804a0120",
+      "name": "Simulados Diários Cronometrados",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 10
+    },
+    {
+      "platform": "cakto",
+      "externalId": "78586c4f-0430-4c95-9955-f14f801e7f43",
+      "name": "Megapack Validado - LTM",
+      "line": "OUTROS",
+      "inBuyerBase": false,
+      "vendasPagas": 8
+    },
+    {
+      "platform": "cakto",
+      "externalId": "42cc2546-c1bf-4cd5-9914-11a41109bc9e",
+      "name": "RatoAds Vítalicio",
+      "line": "RATO_ADS",
+      "inBuyerBase": true,
+      "vendasPagas": 7
+    },
+    {
+      "platform": "cakto",
+      "externalId": "f6710c51-bc31-444f-ad1d-8882793d8c2f",
+      "name": "Figurinha Neymar Copa 2026",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 5
+    },
+    {
+      "platform": "cakto",
+      "externalId": "c626ebfe-5689-49a2-b4ae-6531a6f20cd1",
+      "name": "Plano Alimentar 21 dias Protocolo Corpo de Aço",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 5
+    },
+    {
+      "platform": "cakto",
+      "externalId": "ed9df8c9-0f3b-41e8-8f16-11825e874e5b",
+      "name": "RatoAds Vitalício",
+      "line": "RATO_ADS",
+      "inBuyerBase": true,
+      "vendasPagas": 4
+    },
+    {
+      "platform": "cakto",
+      "externalId": "7b419d5d-54bb-4f25-b745-9924a26a1a8f",
+      "name": "Combo Coca Cola + Neymar",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 3
+    },
+    {
+      "platform": "cakto",
+      "externalId": "c8fa3f5e-a9af-4025-99ae-6821ad7310b9",
+      "name": "Ascensão Mentoria",
+      "line": "OUTROS",
+      "inBuyerBase": false,
+      "vendasPagas": 2,
+      "nota": "Nao e produto dele: fora da operacao (confirmado em 03/11/2026)."
+    },
+    {
+      "platform": "cakto",
+      "externalId": "9e1778e3-d635-4a74-b12c-c556e464a420",
+      "name": "AK Mentoria - LTA AdsBorba",
+      "line": "MENTORIA",
+      "inBuyerBase": false,
+      "vendasPagas": 2
+    },
+    {
+      "platform": "cakto",
+      "externalId": "b286ef89-031f-4fb9-92d3-b11b498f1f28",
+      "name": "Guia das Posições Secretas + 5 Bônus Especiais",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 1
+    },
+    {
+      "platform": "cakto",
+      "externalId": "fd8079d8-271e-498d-befe-d6f5c29a9408",
+      "name": "+5 Minerações RatoAds",
+      "line": "RATO_ADS",
+      "inBuyerBase": true,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "f90e9add-e6f2-40f9-8a4e-6c3cb65120c1",
+      "name": "Protocolo Militar Corpo de Aço - 21 Dias",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "f5e67e9d-ff63-48e0-96d6-4e0c6eca8c87",
+      "name": "Dólares LTG",
+      "line": "LTG",
+      "inBuyerBase": true,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "e27979c8-c937-4101-a4a0-26d75ff6612c",
+      "name": "+150 Heróis Kit Completo",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "d4cbf7c6-6e11-4c9e-87e4-0d1319d2e180",
+      "name": "Simulador de Enquadramento",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "a7d841d0-cca7-478b-a1c0-126c3a449a07",
+      "name": "+10 Minerações RatoAds",
+      "line": "RATO_ADS",
+      "inBuyerBase": true,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "a5da4145-e8ce-4dfa-aebf-399b702bb11b",
+      "name": "Figurinhas Coca Cola 2026",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "8393fff3-a194-408a-a7d5-8bfbb19d6499",
+      "name": "Mentoria - AdsBorba 2",
+      "line": "OUTROS",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "7cd12cea-4ac9-46aa-96d2-c46f163e88ef",
+      "name": "+20 Minerações RatoAds",
+      "line": "RATO_ADS",
+      "inBuyerBase": true,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "69a7f7ab-757d-4e8b-8d40-1d13c57ec21b",
+      "name": "Mentoria - Figurinhas Lucrativas",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "581155f8-8141-43ae-a3f8-a763d5f5bf5d",
+      "name": "2X testosterona em sete dias",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "4bcffe52-4072-4f2e-9ec9-628cce014dde",
+      "name": "Rotina complementar na academia (180 dias) – R$ 79,90",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "251249ac-c09c-40a5-9b6b-23d4dd19b25d",
+      "name": "Acelerador de Resultados na Calistenia",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "cakto",
+      "externalId": "10a43d8f-34d3-46c2-8d91-b459e790647b",
+      "name": "Kit de Modelos Fiscais Prontos",
+      "line": "PERSONA_ADS_BORBA",
+      "inBuyerBase": false,
+      "vendasPagas": 0
+    },
+    {
+      "platform": "tmb",
+      "externalId": "35415",
+      "name": "Mentoria LTA",
+      "line": "MENTORIA",
+      "inBuyerBase": false,
+      "vendasPagas": null
+    },
+    {
+      "platform": "tmb",
+      "externalId": "35991",
+      "name": "Mentoria LTA  3.0",
+      "line": "MENTORIA",
+      "inBuyerBase": false,
+      "vendasPagas": null
+    },
+    {
+      "platform": "tmb",
+      "externalId": "39932",
+      "name": "Mentoria LTA 40.0",
+      "line": "MENTORIA",
+      "inBuyerBase": false,
+      "vendasPagas": null
+    },
+    {
+      "platform": "tmb",
+      "externalId": "35546",
+      "name": "Mentoria LTA 2.0",
+      "line": "MENTORIA",
+      "inBuyerBase": false,
+      "vendasPagas": null
+    },
+    {
+      "platform": "tmb",
+      "externalId": "37759",
+      "name": "Mentoria LTA  5.0",
+      "line": "MENTORIA",
+      "inBuyerBase": false,
+      "vendasPagas": null
+    },
+    {
+      "platform": "tmb",
+      "externalId": "39187",
+      "name": "Mentoria LTA 8.0",
+      "line": "MENTORIA",
+      "inBuyerBase": false,
+      "vendasPagas": null
+    },
+    {
+      "platform": "cakto",
+      "externalId": "15e9c6ee-864f-4f9b-81d0-77cf0a50496c",
+      "name": "FE Mentoria - AdsBorba",
+      "line": "OUTROS",
+      "inBuyerBase": false
+    },
+    {
+      "platform": "cakto",
+      "externalId": "88606e84-f827-4a6c-8d56-3ea4525f873e",
+      "name": "Mentoria Global - AdsBorba",
+      "line": "MENTORIA",
+      "inBuyerBase": false
+    }
+  ]
+}

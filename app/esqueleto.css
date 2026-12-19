@@ -1,0 +1,71 @@
+/* O brilho que passa pelo contorno da tela que está chegando.
+   Um gradiente que anda: só `background-position`, que o navegador resolve na
+   GPU. Nada de opacidade pulsando em dezenas de elementos. */
+.esq{--esq-base:color-mix(in srgb,var(--secondary) 9%,transparent);
+  --esq-brilho:color-mix(in srgb,var(--secondary) 17%,transparent)}
+.esq-linha,.esq-card,.esq-bloco,.esq-faixa{
+  display:block;border-radius:8px;
+  background:linear-gradient(100deg,var(--esq-base) 30%,var(--esq-brilho) 48%,var(--esq-base) 66%);
+  background-size:300% 100%;animation:esqBrilho 1.25s linear infinite}
+@keyframes esqBrilho{from{background-position:120% 0}to{background-position:-20% 0}}
+@media(prefers-reduced-motion:reduce){
+  .esq-linha,.esq-card,.esq-bloco,.esq-faixa{animation:none;background:var(--esq-base)}
+}
+.esq-linha{height:15px;margin-bottom:11px}
+.esq-titulo{width:34%;height:21px;margin-bottom:18px}
+
+.esq-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.esq-metric{height:120px;border-radius:14px}
+.esq-grafico{grid-column:span 2;height:230px;border-radius:14px;margin-top:6px}
+.esq-cards .esq-grafico:last-child{grid-column:span 3}
+
+.esq-tabela{padding:4px 2px}
+.esq-tabela .esq-linha:nth-child(2n){opacity:.75}
+
+.esq-kanban{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.esq-coluna{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.esq-card{height:96px;border-radius:10px}
+
+.esq-agenda{display:grid;grid-template-columns:256px minmax(0,1fr);gap:16px}
+.esq-agenda-lado{display:flex;flex-direction:column;gap:12px}
+.esq-botao{width:170px;height:44px;border-radius:999px}
+.esq-mini{height:210px;border-radius:12px}
+.esq-agenda-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;
+  border:1px solid var(--line);border-radius:12px;padding:12px}
+.esq-agenda-col{display:flex;flex-direction:column;gap:8px}
+.esq-cabeca{height:30px;margin:0}
+.esq-faixa{border-radius:8px}
+
+.esq-painel .esq-grande{height:320px;border-radius:14px}
+
+@media(max-width:900px){
+  .esq-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .esq-cards .esq-grafico,.esq-cards .esq-grafico:last-child{grid-column:1/-1;height:190px}
+  .esq-kanban{grid-template-columns:minmax(0,1fr)}
+  .esq-agenda{grid-template-columns:minmax(0,1fr)}
+  .esq-agenda-lado{display:none}
+  .esq-agenda-grade{grid-template-columns:minmax(0,1fr)}
+}
+
+/* A barra fina do topo: só aparece quando a espera passa de 300 ms. O truque
+   é o atraso na animação — antes disso ela está em opacidade zero, e a troca
+   de tela rápida não pisca nada na cara de ninguém. */
+.barra-espera{position:fixed;top:0;left:0;right:0;height:2px;z-index:200;opacity:0;
+  background:linear-gradient(90deg,transparent,var(--cal-cor,#6796ff),transparent);
+  background-size:40% 100%;background-repeat:no-repeat;
+  animation:barraAparece .2s ease-out .3s forwards,barraAnda 1.1s ease-in-out .3s infinite}
+@keyframes barraAparece{to{opacity:1}}
+@keyframes barraAnda{from{background-position:-40% 0}to{background-position:140% 0}}
+
+/* O conteúdo entra com um fade curto a cada troca de tela. Só opacidade e um
+   deslocamento de 4px: nada que atrase o clique. */
+.main{animation:telaEntra .16s cubic-bezier(.2,.8,.2,1)}
+@keyframes telaEntra{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  .main{animation:none}
+  .barra-espera{animation:barraAparece .2s ease-out .3s forwards}
+}
+
+/* O esqueleto dos horários dentro do modal de agendar. */
+.mini-agenda-dia.esq .esq-linha{height:12px;margin:0 0 6px}
+.mini-agenda-dia.esq .esq-slot{height:30px;border-radius:7px;margin-bottom:5px}

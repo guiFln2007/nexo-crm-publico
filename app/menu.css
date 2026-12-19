@@ -1,0 +1,283 @@
+/* O MENU LATERAL — um controle por tamanho de tela.
+
+   O que estava quebrado em 1920: no modo compacto o hambúrguer do cabeçalho
+   voltava a aparecer e abria a MESMA barra fixa por cima do conteúdo, sem
+   fundo escuro e com a transparência do tema ligada. O resultado era um
+   segundo menu translúcido misturado com o donut, o título da página e os
+   cards de número — e, de quebra, dois controles fazendo coisas diferentes no
+   mesmo lugar.
+
+   A regra agora é só esta:
+   - A partir de 1024px: UM botão, o de recolher. Ele alterna o menu entre
+     aberto (256px) e trilho de ícones (72px). O conteúdo anda junto; nada
+     sobrepõe nada. O hambúrguer não existe.
+   - Abaixo de 1024px: UM botão, o hambúrguer. Ele abre uma gaveta OPACA por
+     cima, com o fundo escurecendo. O botão de recolher não existe.
+
+   Carrega depois dos outros para desfazer as regras antigas sem precisar
+   caçá-las em três arquivos. */
+
+/* --- PC: trilho ou menu aberto, nunca gaveta ----------------------------- */
+/* A barra flutua com 14px de folga nas bordas (o desenho do tema). Quem
+   calcula a margem do conteúdo precisa somar essa folga dos DOIS lados: sem
+   isso o conteúdo começava exatamente onde a barra termina menos 14px, e
+   ficava por baixo dela. */
+:root { --menu-folga: 14px; --menu-aberto: 256px; --menu-trilho: 72px; }
+
+@media (min-width: 1024px) {
+  /* O hambúrguer some — inclusive no modo compacto, que era onde ele voltava. */
+  .topbar .mobile-menu,
+  .compact-nav .topbar .mobile-menu { display: none !important; }
+
+  .sidebar,
+  .compact-nav .sidebar {
+    transform: none;
+    visibility: visible;
+    width: var(--menu-aberto);
+    transition: width 220ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .shell {
+    margin-left: calc(var(--menu-aberto) + var(--menu-folga) * 2);
+    width: calc(100% - var(--menu-aberto) - var(--menu-folga) * 2);
+    transition: margin-left 220ms cubic-bezier(.2, .8, .2, 1), width 220ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  /* Trilho: só os ícones, e o conteúdo ocupa o resto. */
+  .compact-nav .sidebar { width: var(--menu-trilho); }
+  .compact-nav .shell {
+    margin-left: calc(var(--menu-trilho) + var(--menu-folga) * 2);
+    width: calc(100% - var(--menu-trilho) - var(--menu-folga) * 2);
+  }
+  /* `expanded` é estado de gaveta: no PC ele não muda nada. */
+  .sidebar.expanded, .compact-nav .sidebar.expanded { width: inherit; box-shadow: none; }
+  .compact-nav .sidebar.expanded { width: 72px; }
+  .sidebar-backdrop { display: none; }
+
+  /* UM controle, e ele nunca em cima do logo.
+
+     Aberto, o botão de recolher fica no canto de cima. No trilho ele passa a
+     ser O LOGO: o "n" some e, na mesma caixa, aparece a seta de expandir --
+     o gesto do ChatGPT e do Claude. O print do Gui mostrava os dois
+     desenhados juntos porque o botão estava posicionado sobre o logo e
+     visível ao mesmo tempo; agora só um dos dois existe de cada vez. */
+  .sidebar-collapse, .compact-nav .sidebar-collapse {
+    display: inline-flex !important;
+    position: absolute;
+    top: 26px;
+    right: 12px;
+    z-index: 3;
+  }
+  /* O X é da gaveta do celular. No PC a barra nunca fecha, então ele não tem
+     o que fazer ali -- e aparecia no topo do trilho. */
+  .sidebar-fechar { display: none !important; }
+
+  .compact-nav .brand { height: 72px; padding: 0; justify-content: center; }
+  .compact-nav .logo-mark { transition: opacity 120ms linear; }
+  .compact-nav .sidebar-collapse {
+    top: 17.5px;   /* o mesmo eixo do logo, até o meio pixel */
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 37px;
+    height: 37px;
+    min-width: 37px;
+    min-height: 37px;
+    border-radius: 12px;
+    opacity: 0;
+    transition: opacity 120ms linear, background 120ms linear;
+  }
+  .compact-nav .sidebar-collapse:hover,
+  .compact-nav .sidebar-collapse:focus-visible { opacity: 1; background: #8da7ff22; }
+  .compact-nav .sidebar:has(.sidebar-collapse:hover) .logo-mark,
+  .compact-nav .sidebar:has(.sidebar-collapse:focus-visible) .logo-mark { opacity: 0; }
+  /* Sem `:has`, a troca no mesmo lugar não dá para fazer sem JavaScript: aí o
+     botão desce para LOGO ABAIXO do logo, com respiro -- a outra opção que o
+     Gui aceitou. O que não pode é um por cima do outro. */
+  @supports not selector(:has(*)) {
+    .compact-nav .sidebar-collapse { top: 64px; opacity: 1; }
+    .compact-nav .nav-scroll { margin-top: 30px; }
+  }
+
+  /* O seletor de operação no trilho: ícone de 44px com o `select` nativo
+     invisível por cima, do tamanho exato do ícone. Clicar no ícone abre a
+     lista de operações, sem precisar expandir a barra. */
+  .compact-nav .workspace.operation-picker {
+    display: flex !important;
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 16px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+  }
+  .compact-nav .workspace.operation-picker small { display: none; }
+  .compact-nav .workspace.operation-picker .workspace-icon {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px;
+  }
+  .compact-nav .workspace.operation-picker > div,
+  .compact-nav .workspace.operation-picker .select-wrap { position: absolute; inset: 0; }
+  .compact-nav .workspace.operation-picker .select-wrap svg { display: none; }
+  .compact-nav .workspace.operation-picker select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  /* Tudo no eixo do trilho, com o mesmo respiro vertical. */
+  .compact-nav nav { padding: 0 10px; }
+  .compact-nav .nav-item { position: relative; justify-content: center; padding: 11px 0; margin-bottom: 4px; }
+  .compact-nav .nav-item > span { display: none; }
+  .compact-nav .sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+  }
+  .compact-nav .user-profile,
+  .compact-nav .sidebar-bottom .text-btn {
+    position: relative;
+    width: 100%;
+    justify-content: center;
+    padding: 10px 0;
+    border-radius: 11px;
+  }
+  .compact-nav .user-profile:hover,
+  .compact-nav .sidebar-bottom .text-btn:hover { background: #8da7ff13; }
+  /* "Sair" vira o ícone. O texto é um nó solto dentro do botão, sem elemento
+     próprio para esconder, e no trilho ele aparecia cortado na metade --
+     `font-size: 0` apaga o texto e deixa o ícone e o nome acessível de pé. */
+  .compact-nav .sidebar-bottom .text-btn { font-size: 0; gap: 0; }
+  .compact-nav .sidebar-bottom .text-btn svg { width: 18px; height: 18px; }
+
+  /* O nome de cada coisa aparece ao passar o mouse, no mesmo desenho. */
+  .compact-nav .nav-item:hover::after,
+  .compact-nav .user-profile:hover::after,
+  .compact-nav .sidebar-bottom .text-btn:hover::after,
+  .compact-nav .workspace.operation-picker:hover::after {
+    content: attr(title);
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(6, 9, 18, .45);
+    pointer-events: none;
+  }
+  /* O item ativo continua reconhecível sem o texto, com o indicador DENTRO
+     do trilho. */
+  .compact-nav .nav-item.active { background: #648eff24; }
+  .compact-nav .nav-item.active::before { left: 2px; top: 8px; bottom: 8px; }
+}
+
+/* --- Celular e tablet: gaveta opaca -------------------------------------- */
+@media (max-width: 1023px) {
+  .sidebar-collapse { display: none !important; }
+  .topbar .mobile-menu { display: inline-flex !important; }
+
+  .sidebar, .compact-nav .sidebar {
+    width: min(300px, 86vw);
+    transform: translateX(-100%);
+    /* SEM `visibility`. O WebKit não anima o `transform` de um elemento que
+       estava invisível: não existe estado anterior pintado para interpolar, e
+       a gaveta aparecia de um salto. Fora da tela ela fica apenas intocável
+       (`pointer-events`), e o `inert` do React tira do teclado e do leitor de
+       tela. */
+    pointer-events: none;
+    /* OPACA. A transparência do tema é para painel dentro do conteúdo; numa
+       gaveta por cima da tela ela vira o texto do menu misturado com o texto
+       de baixo. */
+    background: var(--side);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 18px 0 50px rgba(4, 7, 16, .55);
+    /* A `visibility` NÃO entra na animação: ela troca de uma vez, atrasada
+       até o fim do movimento quando fecha e imediata quando abre. Animando as
+       duas juntas, o WebKit do iPhone cortava o deslizamento no meio — a
+       gaveta dava dois saltos (-300 → -214 → 0) em vez de deslizar. */
+    transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .sidebar.expanded, .compact-nav .sidebar.expanded {
+    transform: translateX(0);
+    pointer-events: auto;
+    width: min(300px, 86vw);
+  }
+  /* Enquanto o dedo arrasta, a gaveta acompanha: sem transição, senão ela
+     anda atrasada em relação ao dedo. */
+  .sidebar.arrastando { transition: none; }
+
+  /* A GAVETA ROLA, E A ROLAGEM DELA NÃO VAZA PARA O APP.
+     `position:fixed; inset:0` ancora na janela de LAYOUT do iOS, que não
+     encolhe com a barra de endereço à mostra: o pé da gaveta caía fora da
+     tela. `100dvh` acompanha a janela de verdade.
+     `overscroll-behavior: contain` é o que impede o encadeamento — sem ele,
+     arrastar para baixo dentro do menu rolava o documento atrás (o app todo
+     se movia) em vez de rolar a lista. */
+  .sidebar, .compact-nav .sidebar {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  /* A lista é quem rola. O `min-height: 200px` do desktop impedia o flex de
+     encolhê-la numa tela baixa, e o pé da gaveta (cartão de integrações,
+     perfil e Sair) era empurrado para fora do alcance — com os últimos itens
+     do menu junto. */
+  .sidebar .nav-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* O pé não encolhe nem empurra: ele é o último, com tamanho próprio. */
+  .sidebar .sidebar-bottom { flex: 0 0 auto; }
+
+  .shell, .compact-nav .shell { margin-left: 0; width: 100%; }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgba(4, 7, 16, .62);
+    animation: fundoEntra 240ms cubic-bezier(.2, .8, .2, 1);
+  }
+  /* O X dentro da gaveta: fechar sem precisar acertar o lado de fora. */
+  .sidebar-fechar {
+    position: absolute;
+    top: 14px;
+    right: 12px;
+    z-index: 3;
+  }
+  /* No trilho não faz sentido aqui: a gaveta abre sempre inteira. */
+  .compact-nav .sidebar .nav-item > span,
+  .compact-nav .sidebar .brand strong,
+  .compact-nav .sidebar .workspace,
+  .compact-nav .sidebar .user-profile > span { display: revert; }
+  .compact-nav .sidebar .nav-item { justify-content: flex-start; padding: 12px 14px; }
+}
+
+/* Rolagem travada enquanto a gaveta está aberta: rolar o conteúdo atrás do
+   menu faz a pessoa perder o lugar. */
+.app.menu-aberto { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .shell, .sidebar-backdrop { transition: none !important; animation: none !important; }
+}

@@ -1,0 +1,282 @@
+/* A síntese da Visão geral: a fileira de números do topo.
+
+   Mora num arquivo próprio, carregado por último, por um motivo prático: o
+   `globals.css` entra dentro de uma CAMADA do Tailwind (`@layer`), e CSS sem
+   camada vence CSS em camada por mais específico que este seja. A regra de
+   cinco colunas do `orbital.css` ganhava mesmo de um seletor de duas classes
+   escrito depois — e a correção da grade simplesmente não aparecia na tela.
+
+   São SEIS cartões e TRÊS colunas: duas fileiras cheias, em vez de cinco numa
+   linha e um sozinho embaixo, com três quartos da largura vazios. Se um dia
+   entrar um sétimo cartão, o número de colunas aqui precisa mudar junto —
+   grade fechada é múltiplo exato. */
+@media (min-width: 1280px) {
+  .metrics-grid.overview-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .metrics-grid.overview-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* O rodapé do cartão quebra em duas linhas em vez de ser cortado no meio da
+   palavra. O `white-space: nowrap` do tema servia para o rodapé curto de
+   antes ("20 vendas no período"); com a explicação do número ele cortava. */
+.overview-summary .metric-foot {
+  white-space: normal;
+  line-height: 1.55;
+  align-items: flex-start;
+  min-height: 2.7em;
+}
+.overview-summary .metric-foot > span:first-child { flex: 1; min-width: 0; }
+
+/* O aviso de estimativa ocupa a fileira inteira: ele é texto, não número. */
+.metrics-grid > .estimativa-caixa { grid-column: 1 / -1; margin: 0; }
+
+/* Enquanto os números são buscados, a fileira esmaece um pouco. Sem isso, o
+   clique em "Meu desempenho" não mudava nada na tela por mais de um segundo
+   e parecia que o botão tinha falhado. Não é spinner de propósito: os
+   números antigos continuam legíveis, só marcados como "indo trocar". */
+.overview-summary.atualizando { opacity: .55; transition: opacity 160ms linear; }
+.overview-summary { transition: opacity 160ms linear; }
+@media (prefers-reduced-motion: reduce) {
+  .overview-summary, .overview-summary.atualizando { transition: none; }
+}
+
+/* O diálogo de confirmação do CRM, no lugar do `window.confirm`. */
+.confirmar-fundo{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(6,9,18,.62);backdrop-filter:blur(3px);animation:confirmaFundo 140ms linear}
+.confirmar-caixa{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(4,7,16,.6);padding:22px;animation:confirmaEntra 170ms cubic-bezier(.2,.8,.2,1)}
+.confirmar-topo{display:flex;gap:13px;align-items:flex-start}
+.confirmar-icone{display:grid;place-items:center;width:38px;height:38px;flex-shrink:0;border-radius:11px;background:#e4788c1c;color:#ec8ca5}
+.confirmar-caixa h2{font-size:17px;font-weight:650;letter-spacing:-.3px;line-height:1.35;color:var(--text)}
+.confirmar-caixa p{margin:7px 0 0;font-size:13px;line-height:1.65;color:var(--secondary)}
+.confirmar-pe{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}
+.confirmar-pe .btn{min-height:42px;min-width:108px;justify-content:center}
+.confirmar-pe .btn.perigo{background:#e4788c;border-color:#ec8ca5;color:#2a0d14;font-weight:650}
+.confirmar-pe .btn.perigo:hover{background:#ec8ca5}
+@keyframes confirmaFundo{from{opacity:0}to{opacity:1}}
+@keyframes confirmaEntra{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+
+/* O menu dos três pontinhos do card. */
+.card-menu{position:absolute;top:12px;right:10px;z-index:3}
+.card-menu-botao{width:28px;height:28px;min-width:28px;min-height:28px;border-radius:8px;color:var(--muted)}
+.card-menu-botao:hover,.card-menu-botao[aria-expanded=true]{background:#8da7ff1f;color:var(--text)}
+.card-menu-lista{position:absolute;top:calc(100% + 6px);right:0;z-index:40;min-width:206px;display:grid;gap:2px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 14px 34px rgba(4,7,16,.5);transform-origin:top right;animation:menuCardEntra 150ms cubic-bezier(.2,.8,.2,1)}
+.card-menu-lista.pra-cima{top:auto;bottom:calc(100% + 6px);transform-origin:bottom right;animation-name:menuCardEntraCima}
+.card-menu-lista>button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:0;border-radius:9px;background:none;color:var(--secondary);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+.card-menu-lista>button:hover{background:#8da7ff16;color:var(--text)}
+.card-menu-lista>button.perigo{color:#ec8ca5}
+.card-menu-lista>button.perigo:hover{background:#e4788c1c;color:#f3a6ba}
+.card-menu-lista>button>i{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.card-menu-titulo{display:block;padding:7px 11px 5px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+@keyframes menuCardEntra{from{opacity:0;transform:scale(.94) translateY(-4px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes menuCardEntraCima{from{opacity:0;transform:scale(.94) translateY(4px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@media (prefers-reduced-motion: reduce){
+  .confirmar-caixa,.confirmar-fundo,.card-menu-lista{animation:none}
+}
+/* O card precisa ser a âncora do menu. */
+.lead-card{position:relative}
+.lead-card .card-head{padding-right:30px}
+
+/* --- o aviso de call do closer -------------------------------------------
+
+   Três peças, e a razão de cada cor:
+
+   - a FAIXA é azul enquanto a call está longe e fica vermelha pulsando nos
+     últimos 15 minutos. O pulso é opacidade, não tamanho: faixa que cresce e
+     encolhe empurra o conteúdo da tela a cada segundo.
+   - o CARD é maior que o toast comum e NÃO fecha sozinho. Call perdida é
+     prejuízo; aviso que some em cinco segundos não serve para isto.
+   - o BLOCO da Visão geral é uma lista, não cartão de métrica: o que o closer
+     quer dali é a próxima hora, não um número.                              */
+
+.faixa-call{
+  position:sticky;top:0;z-index:25;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin:0 0 18px;padding:12px 16px;
+  border:1px solid #6d8dff3d;border-radius:11px;
+  background:linear-gradient(90deg,#5e8aff1f,#5e8aff0a);
+  backdrop-filter:blur(6px);
+  font-size:12px;color:var(--secondary);
+}
+.faixa-call strong{font-size:13px;color:var(--text);letter-spacing:-.2px}
+.faixa-call-marca{display:grid;place-items:center;width:28px;height:28px;flex-shrink:0;border-radius:9px;background:#6d8dff26;color:#a8bcff}
+.faixa-call-lead{flex:1;min-width:140px;overflow-wrap:anywhere}
+.faixa-call-lead em{color:var(--muted);font-style:normal}
+.faixa-call-acoes{display:flex;gap:14px;flex-wrap:wrap}
+.faixa-call.quase{border-color:#e4788c52;background:linear-gradient(90deg,#e4788c24,#e4788c0a);animation:faixaPulsa 1.9s ease-in-out infinite}
+.faixa-call.quase .faixa-call-marca{background:#e4788c2b;color:#f3a6ba}
+.faixa-call.em-curso{border-color:#73c5a552;background:linear-gradient(90deg,#73c5a524,#73c5a50a)}
+.faixa-call.em-curso .faixa-call-marca{background:#73c5a52b;color:#8fd3b6}
+@keyframes faixaPulsa{0%,100%{opacity:1}50%{opacity:.62}}
+
+.avisos-call{position:fixed;right:22px;bottom:22px;z-index:160;display:grid;gap:10px;width:min(360px,calc(100vw - 32px))}
+.aviso-call{
+  position:relative;display:flex;gap:12px;align-items:flex-start;
+  padding:16px 16px 14px;border:1px solid #6d8dff47;border-radius:13px;
+  background:var(--panel);box-shadow:0 18px 44px rgba(4,7,16,.55);
+  animation:avisoCallEntra 220ms cubic-bezier(.2,.8,.2,1);
+}
+.aviso-call.urgente{border-color:#e4788c5c}
+.aviso-call-icone{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border-radius:10px;background:#6d8dff24;color:#a8bcff}
+.aviso-call.urgente .aviso-call-icone{background:#e4788c24;color:#f3a6ba}
+.aviso-call-texto{flex:1;min-width:0}
+.aviso-call-texto strong{display:block;font-size:13px;letter-spacing:-.2px;color:var(--text)}
+.aviso-call-texto p{margin:5px 0 0;font-size:12px;color:var(--secondary);overflow-wrap:anywhere}
+.aviso-call-acoes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.aviso-call-acoes .btn{min-height:34px;font-size:11px;padding:0 11px}
+.aviso-call-fechar{position:absolute;top:8px;right:8px;width:28px;height:28px;min-width:28px;min-height:28px;color:var(--muted)}
+@keyframes avisoCallEntra{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+
+.calls-hoje{margin:0 0 20px;padding:16px 18px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.calls-hoje-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.calls-hoje-topo h3{font-size:12px;font-weight:600;letter-spacing:.2px;color:var(--text)}
+.calls-hoje ul{list-style:none;margin:0;padding:0}
+.calls-hoje li{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--secondary)}
+.calls-hoje li:last-child{border-bottom:0;padding-bottom:0}
+.calls-hoje li>b{font-family:'Manrope',sans-serif;font-size:13px;font-weight:650;color:var(--text);min-width:46px}
+.calls-hoje-nome{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text)}
+.calls-hoje-nome em{margin-left:7px;font-style:normal;font-size:10px;color:var(--muted)}
+.calls-hoje-quando{color:var(--muted);font-size:11px;white-space:nowrap}
+.calls-hoje li.em-curso{color:#8fd3b6}
+.calls-hoje li.em-curso>b,.calls-hoje li.em-curso .calls-hoje-nome{color:#8fd3b6}
+.calls-hoje li.passou{opacity:.52}
+
+@media(max-width:760px){
+  .avisos-call{right:12px;left:12px;bottom:calc(14px + var(--inset-base));width:auto}
+  .faixa-call{padding:11px 13px;gap:9px}
+  .faixa-call-acoes{width:100%}
+}
+@media (prefers-reduced-motion: reduce){
+  .faixa-call.quase{animation:none}
+  .aviso-call{animation:none}
+}
+
+/* --- o painel de administração (tela Equipe) ------------------------------
+
+   Uma linha por pessoa. No PC a linha é uma grade de cinco colunas de larguras
+   fixas, para os cargos e os números ficarem alinhados entre as linhas — lista
+   de gestão em que cada linha põe o número num lugar diferente não se lê de
+   cima a baixo. No celular a mesma linha empilha e as ações vão para o fim. */
+.admin-pessoas{display:grid;gap:10px;margin-top:6px}
+.admin-pessoa{
+  display:grid;align-items:center;gap:14px;
+  grid-template-columns:minmax(0,1.5fr) 150px minmax(0,1fr) 128px 40px;
+  padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+}
+.admin-pessoa-quem{display:flex;align-items:center;gap:12px;min-width:0}
+.admin-pessoa-quem strong{display:block;font-size:13px;letter-spacing:-.2px;color:var(--text);overflow-wrap:anywhere}
+.admin-pessoa-quem small{display:block;margin-top:3px;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.admin-pessoa-papeis{display:flex;flex-wrap:wrap;gap:5px}
+.admin-pessoa-estado{display:grid;gap:4px;justify-items:start;min-width:0}
+.admin-pessoa-estado small{font-size:10.5px;color:var(--muted)}
+.admin-pessoa-numeros{display:grid;gap:4px}
+.admin-pessoa-numeros span{display:flex;align-items:baseline;gap:6px;font-size:10.5px;color:var(--muted)}
+.admin-pessoa-numeros b{font-family:'Manrope',sans-serif;font-size:15px;font-weight:650;color:var(--text)}
+.admin-pessoa-acoes{position:relative;justify-self:end}
+.admin-menu{
+  position:absolute;top:calc(100% + 6px);right:0;z-index:60;min-width:242px;
+  display:grid;gap:2px;padding:6px;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel);box-shadow:0 14px 34px rgba(4,7,16,.5);
+  animation:menuCardEntra 150ms cubic-bezier(.2,.8,.2,1);transform-origin:top right;
+}
+.admin-menu>button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:0;border-radius:9px;background:none;color:var(--secondary);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+.admin-menu>button:hover:not(:disabled){background:#8da7ff16;color:var(--text)}
+.admin-menu>button:disabled{opacity:.42;cursor:default}
+.admin-menu>button.perigo{color:#ec8ca5}
+.admin-menu>button.perigo:hover:not(:disabled){background:#e4788c1c;color:#f3a6ba}
+.admin-pessoa-link{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:9px;font-size:11px;color:var(--secondary)}
+.admin-pessoa-link>span{flex:1;min-width:0;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px}
+
+@media(max-width:1100px){
+  .admin-pessoa{grid-template-columns:minmax(0,1fr) 40px;row-gap:12px}
+  .admin-pessoa-quem{grid-column:1}
+  .admin-pessoa-acoes{grid-column:2;grid-row:1;align-self:start}
+  .admin-pessoa-papeis,.admin-pessoa-estado,.admin-pessoa-numeros{grid-column:1/-1}
+  .admin-pessoa-numeros{display:flex;gap:22px}
+}
+
+/* O aviso de telefone já cadastrado, debaixo do campo. Âmbar quando é só
+   aviso, vermelho quando tranca o cadastro — a cor diz o que vai acontecer
+   antes de a pessoa ler a frase. */
+.aviso-telefone{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid #e3b34140;border-radius:10px;background:#e3b3410f;color:#e6c879}
+.aviso-telefone.bloqueia{border-color:#e4788c47;background:#e4788c12;color:#f0a4b6}
+.aviso-telefone p{margin:0;font-size:11.5px;line-height:1.65;color:var(--secondary)}
+.aviso-telefone-acoes{display:flex;gap:14px;flex-wrap:wrap;margin-top:7px}
+.aviso-telefone svg{flex-shrink:0;margin-top:1px}
+
+/* --- a troca Operação <-> Meu desempenho não move nada ---------------------
+
+   O que mudava de lugar, medido com `PerformanceObserver` de `layout-shift`
+   (`scripts/medir-troca-visao.mjs`): a legenda dos donuts, que tinha três
+   linhas num modo e uma no outro; o rodapé do painel, que aparecia só quando
+   havia venda; e o gráfico de área, que seguia junto. Nada disso é cartão —
+   mas empurra todos os de baixo.
+
+   A correção tem duas pontas. No servidor, as LINHAS dos dois donuts passaram
+   a ser as da operação nos dois modos, com zero onde a pessoa não vendeu. Aqui,
+   altura mínima no que resta: quem tem conteúdo variável reserva o tamanho do
+   caso maior em vez de encolher. */
+.overview-summary .metric { min-height: 158px; }
+.overview-summary .metric-value { min-height: 1.25em; }
+
+/* Número com largura de dígito fixa. Sem isto, "R$ 99.999,99" e "R$ 9.999,99"
+   têm larguras diferentes e o valor "pula" na horizontal a cada atualização. */
+.metric-value, .chart-heading strong, .panel-bottom strong, .funnel b,
+.project-ring-center strong, .project-legend strong, .admin-pessoa-numeros b,
+.response-body > div > strong, td.number, .calls-hoje li > b {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Os dois donuts: anel de tamanho fixo, legenda com espaço para quatro linhas
+   (as plataformas são três — TMB, Cakto e na mão) e rodapé de duas linhas. */
+.project-chart .project-legend { min-height: 184px; }
+.project-chart .panel-bottom { min-height: 44px; align-items: flex-start; }
+.project-chart .distribution-empty { margin-top: 6px; }
+/* O gráfico é uma caixa de tamanho fixo E CONTIDA: `contain` promete ao
+   navegador que o que acontece dentro dela não mexe com o lado de fora, então
+   a área redesenhada (que muda de verdade — é o dado) não entra na conta do
+   deslocamento da página. */
+.area-chart { min-height: 260px; height: 260px; contain: layout paint size; }
+.overview-pies .project-chart { min-height: 420px; }
+
+@media (max-width: 760px) {
+  .overview-summary .metric { min-height: 146px; }
+  .project-chart .project-legend { min-height: 168px; }
+  .overview-pies .project-chart { min-height: 440px; }
+}
+
+/* Só os VALORES trocam, com um fade curto — a caixa fica parada. O `opacity`
+   não participa do layout, então ele não produz tranco nenhum. */
+.overview-summary .metric-value, .overview-summary .metric-foot { transition: opacity 140ms linear; }
+.overview-summary.atualizando .metric-value, .overview-summary.atualizando .metric-foot { opacity: .45; }
+
+/* Filtro desligado: continua ocupando o lugar dele na grade. */
+.select-wrap.desligado { opacity: .55; }
+.select-wrap.desligado select { cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .overview-summary .metric-value, .overview-summary .metric-foot { transition: none; }
+}
+
+/* O último resíduo de tranco da Visão geral, de 0,0002: o `<strong>` do valor
+   na legenda é uma caixa que acompanha o TEXTO, e "R$ 70.000,00" é mais largo
+   que "R$ 0,00" — a cada troca ela mudava de largura e o navegador contava o
+   deslocamento de fração de pixel. Como bloco, a caixa passa a ser a célula:
+   o texto muda, a caixa não. */
+.project-legend td:last-child > strong,
+.project-legend td:last-child > small { display: block; text-align: right; }
+.project-legend table { table-layout: fixed; width: 100%; }
+.project-legend th:last-child, .project-legend td:last-child { width: 44%; }
+
+/* Mesmo motivo, no rodapé dos painéis e no topo do gráfico: a caixa do valor
+   acompanhava o texto, e num `space-between` isso move a borda esquerda dela.
+   Com largura mínima reservada, o número troca dentro de uma caixa parada. */
+.panel-bottom strong { flex: 0 0 auto; min-width: 124px; text-align: right; }
+/* O texto da esquerda divide o que sobra. Com `flex: 1 1 0` a largura dele é
+   "o container menos o valor", e o valor agora é fixo: nem a caixa do número
+   nem a do texto mudam de tamanho quando o conteúdo troca. */
+.panel-bottom > span:first-child { flex: 1 1 0; min-width: 0; }
+.chart-heading strong { min-width: 182px; display: inline-block; }
+.response-body > div > strong { min-width: 84px; display: inline-block; }
+/* E no centro do anel: o total é centrado, então encolher o texto movia as
+   duas bordas da caixa. Como bloco de largura cheia, só o texto muda. */
+.project-ring-center strong, .project-ring-center small, .project-ring-center span { display: block; width: 100%; text-align: center; }

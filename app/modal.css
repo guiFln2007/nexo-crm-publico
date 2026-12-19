@@ -1,0 +1,94 @@
+/* O modal do CRM. Um molde só, usado por todas as telas.
+
+   O bug que originou este arquivo: um item de flex centralizado que fica mais
+   alto que o container transborda para CIMA e para baixo, e o topo vira
+   inalcançável — não existe rolagem antes do começo do container. Foi o que
+   cortou o título e o X de "Meu perfil" num monitor de 1920x940.
+
+   A correção são três coisas juntas:
+   1. quem rola é o FUNDO (overflow-y:auto), não o item;
+   2. o item é centrado por `margin:auto`, que respeita o começo do container;
+   3. a altura tem teto (90dvh), e dentro dele só o corpo rola. */
+
+.m-fundo{
+  position:fixed;inset:0;z-index:200;
+  display:flex;                      /* sem align-items: quem centra é o margin */
+  overflow-y:auto;overscroll-behavior:contain;
+  padding:24px;
+  background:var(--overlay,#0009);backdrop-filter:blur(2px);
+}
+
+.m-caixa{
+  margin:auto;                       /* centra e nunca come o topo */
+  width:560px;max-width:100%;
+  max-height:calc(100dvh - 48px);
+  display:flex;flex-direction:column;min-height:0;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow);
+  animation:modalIn .16s ease;
+}
+.m-caixa[data-largo]{width:820px}
+
+.m-cabeca{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:20px 22px;border-bottom:1px solid var(--line);
+  flex-shrink:0;                     /* o cabeçalho nunca encolhe nem rola */
+}
+.m-cabeca h2{font-size:18px;letter-spacing:-.4px;margin:0;min-width:0;overflow-wrap:anywhere}
+.m-fechar{
+  display:grid;place-items:center;flex-shrink:0;
+  width:40px;height:40px;            /* alvo de toque: 40px é o mínimo */
+  margin:-8px -8px -8px 0;
+  border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer;
+}
+.m-fechar:hover{background:#8a96ff12;color:var(--text)}
+.m-fechar:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.m-form{display:flex;flex-direction:column;min-height:0;flex:1}
+.m-corpo{padding:22px;overflow-y:auto;min-height:0;flex:1;overscroll-behavior:contain}
+.m-rodape{
+  display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;
+  padding:16px 22px;border-top:1px solid var(--line);background:var(--panel);
+  flex-shrink:0;                     /* os botões ficam sempre visíveis */
+  border-radius:0 0 14px 14px;
+}
+.m-rodape .btn{min-height:42px}
+
+/* Celular: folha de baixo em tela cheia, onde o polegar alcança. */
+@media(max-width:760px){
+  /* A folha é colada no fim pelo próprio container, e a altura é uma fração
+     DELE — não de `dvh`.
+     Com `margin:auto` mais `dvh`, a conta do navegador e a altura real da
+     janela divergiam em alguns pixels e a folha descia 16px além do fim da
+     tela: o rodapé saía de cena e os botões Salvar e Cancelar ficavam
+     inalcançáveis. O container é `fixed; inset:0`, então 92% dele é 92% da
+     janela, sempre. */
+  .m-fundo{padding:0;display:block;overflow:hidden}
+  .m-caixa,.m-caixa[data-largo]{
+    /* Ancorada no fim do container, e não posicionada por flex.
+       Com `margin:auto` sobre um item de altura em `dvh`, o navegador punha a
+       folha 16px abaixo do fim da janela e o rodapé saía de cena — os botões
+       Salvar e Cancelar ficavam inalcançáveis. `bottom:0` não admite essa
+       divergência: o fim da folha é o fim da tela, por definição. */
+    position:absolute;left:0;right:0;bottom:0;
+    width:auto;max-width:none;
+    max-height:92%;margin:0;
+    border-radius:16px 16px 0 0;border-bottom:0;
+    animation:folhaSobe .2s ease;
+  }
+  .m-cabeca{padding:16px 16px 14px;position:relative}
+  /* A alça diz que dá para arrastar/fechar, como em qualquer app. */
+  .m-cabeca::before{
+    content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);
+    width:36px;height:4px;border-radius:3px;background:var(--line);
+  }
+  .m-cabeca h2{font-size:16px}
+  .m-corpo{padding:16px;padding-bottom:calc(16px + var(--inset-base))}
+  .m-rodape{padding:12px 16px calc(12px + var(--inset-base));border-radius:0}
+  .m-rodape .btn{flex:1;justify-content:center}
+}
+
+@keyframes folhaSobe{from{transform:translateY(16px);opacity:.6}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .m-caixa{animation:none}
+}

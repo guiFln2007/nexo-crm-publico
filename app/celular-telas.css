@@ -1,0 +1,509 @@
+/* O CELULAR DEPOIS DOS PRINTS DE 23/11 (390px, Visão geral, como dono).
+
+   Medir largura não pegava nada disto: nenhuma tela rolava para o lado, e as
+   três reclamações eram de PROPORÇÃO. O cabeçalho fixo tinha três linhas e
+   170px, era semitransparente e o texto dos cards passava por baixo dele; os
+   controles tinham tamanhos desencontrados (o selo "Admin" enorme, o período
+   miúdo, "Todos os SD…" cortado no meio da palavra); e os filtros ocupavam uma
+   tela inteira antes do primeiro número aparecer.
+
+   Em uma frase: no celular o topo é uma faixa de 56px com o essencial, a ação
+   da tela desceu para um botão flutuante no polegar, e os filtros passaram a
+   morar numa folha de baixo. Vale para TODAS as telas, não só a Visão geral.
+
+   Carrega depois de `celular.css`, que é quem resolve o zoom do campo. */
+
+/* Quem aparece em cada tamanho. A classe existe porque alguns pares — o
+   cabeçalho cheio e o enxuto, a grade de filtros e a linha — não são o mesmo
+   elemento com outro estilo: são conteúdos diferentes. */
+.so-celular { display: none; }
+
+@media (max-width: 900px) {
+  .so-desktop { display: none !important; }
+  .so-celular { display: revert; }
+  /* Dentro de um pai flex/grid, `revert` devolveria `inline` e quebraria a
+     linha; estes dois precisam continuar caixas. */
+  div.so-celular, label.so-celular { display: flex; }
+
+  /* --- 1. O cabeçalho: uma linha, 56px, fundo sólido ---------------------- */
+  .topbar,
+  .overview-layout .topbar {
+    height: 56px;
+    min-height: 56px;
+    padding: 0 12px;
+    gap: 10px;
+    flex-wrap: nowrap;
+    /* Sólido, não translúcido com blur: conteúdo aparecendo por baixo do
+       cabeçalho era o que mais parecia "tela quebrada" no print. */
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: 1px solid var(--line);
+  }
+  /* O que sai do topo: tema e "ver como" vão para o menu do avatar, as ações
+     da tela para o botão flutuante, e o estado da sincronia fica na barra de
+     filtros, onde já aparecia. */
+  .topbar .live-sync,
+  .topbar .mode-dot,
+  .topbar .mode-button,
+  .topbar .ver-como,
+  .topbar .divider,
+  .topbar .sound-toggle,
+  .topbar .tema-toggle,
+  .overview-header-actions,
+  .heading-actions {
+    display: none !important;
+  }
+  .topbar .breadcrumbs { gap: 8px; min-width: 0; flex: 1; }
+  /* "Nexo > Pipeline" é redundante no celular: a tela está na frente da
+     pessoa. Fica só o nome dela. */
+  .topbar .breadcrumbs > span,
+  .topbar .breadcrumbs > * > span:first-child,
+  .topbar .breadcrumbs .lucide-chevron-right {
+    display: none;
+  }
+  .topbar .breadcrumbs strong,
+  .overview-title {
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar .top-actions { gap: 4px; flex-shrink: 0; }
+  .main { padding-top: 18px; }
+
+  /* O título da tela já está no cabeçalho fixo. Repeti-lo logo abaixo, com
+     eyebrow e frase de apoio, custava um quarto da tela antes do conteúdo —
+     na Agenda a grade só começava depois de rolar. */
+  .page-heading { display: none; }
+
+  /* --- 2. Todo controle do mesmo tamanho ---------------------------------- */
+  /* Valor em 16px (o piso do Safari), rótulo em 13px, ícone em 18px, caixa de
+     44px. Antes cada tela resolvia por conta própria, e o resultado era um
+     select de texto grande ao lado de um período de 10px. */
+  .filter-group,
+  .filter-button,
+  .select-wrap,
+  .overview-filter-input,
+  .date-range-trigger,
+  .search-box,
+  .escopo-switch,
+  .filtros-botao,
+  .btn {
+    min-height: 44px;
+  }
+  .filter-group select,
+  .select-wrap > select,
+  .overview-filter-input select,
+  .date-range-trigger,
+  .search-box input,
+  .filtros-botao,
+  .escopo-switch > button {
+    font-size: 16px;
+    letter-spacing: -.2px;
+  }
+  .overview-filter > span,
+  .form-field > span,
+  .folha-campos label > span {
+    font-size: 13px;
+    color: var(--secondary);
+    margin-bottom: 6px;
+  }
+  .filterbar svg,
+  .filter-group > svg,
+  .overview-filter svg,
+  .filtros-botao > svg,
+  .date-range-trigger > svg:first-child,
+  .escopo-switch svg {
+    width: 18px;
+    height: 18px;
+  }
+  /* Texto que não cabe termina em reticência, nunca cortado na letra. */
+  .select-wrap > select,
+  .overview-filter-input select,
+  .filter-group select {
+    text-overflow: ellipsis;
+  }
+
+  /* --- 3. A linha de filtros e a folha de baixo --------------------------- */
+  .filtros-linha {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .filtros-linha .escopo-switch { flex: 1; min-width: 0; }
+  .filtros-linha > .icon-btn { flex-shrink: 0; }
+  .filtros-botao {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--secondary);
+    font: inherit;
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .filtros-botao.com-filtro { border-color: #6992eb66; color: #9ab7ff; }
+  .filtros-botao > i {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: #1c63ff;
+    color: #fff;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+  }
+  .filtros-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: -2px 0 12px;
+  }
+  .filtros-chips > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--input);
+    color: var(--secondary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .filtros-chips svg { color: var(--muted); }
+
+  /* A folha entra por baixo, rola por dentro e deixa Limpar/Aplicar parados no
+     pé — a mesma regra do modal, pela mesma razão: conteúdo mais alto que a
+     tela empurraria o botão para fora do alcance. */
+  .folha-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .folha-saida {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    background: var(--overlay, rgba(6, 9, 18, .62));
+  }
+  .folha {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-height: 86dvh;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    box-shadow: var(--shadow);
+    animation: folhaSobe .18s ease-out;
+    /* O iPhone instalado tem a barra de gestos embaixo. */
+    padding-bottom: var(--inset-base);
+  }
+  .folha-cabeca {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .folha-cabeca strong { font-size: 15px; }
+  .folha-corpo { overflow: auto; padding: 16px; overscroll-behavior: contain; }
+  .folha-campos { display: flex; flex-direction: column; gap: 14px; }
+  .folha-campos > *,
+  .folha-campos .overview-filter { width: 100%; min-width: 0; }
+  .folha-campos .date-range-picker,
+  .folha-campos .date-range-trigger { width: 100%; }
+  .folha-pe {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--line);
+  }
+  .folha-pe .btn { flex: 1; justify-content: center; }
+
+  /* --- 4. Os cards de número: dois por linha, mesma altura ---------------- */
+  .page-dashboard .overview-summary,
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    /* Linhas de altura igual: antes o último card era mais baixo que os
+       outros e a grade parecia desalinhada embaixo. */
+    grid-auto-rows: 1fr;
+  }
+  .page-dashboard .overview-summary .metric,
+  .metrics-grid .metric {
+    min-height: 118px;
+    height: 100%;
+    padding: 14px;
+  }
+  /* Só o ímpar que sobra ocupa a linha inteira — e com a MESMA altura dos
+     outros, não achatado. */
+  .page-dashboard .overview-summary .metric:last-child,
+  .metrics-grid .metric:last-child { grid-column: auto; }
+  .page-dashboard .overview-summary .metric:last-child:nth-child(odd),
+  .metrics-grid .metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .page-dashboard .overview-summary .metric:last-child .metric-top { min-height: 0; }
+
+  /* --- 5. O botão flutuante ----------------------------------------------- */
+  .fab {
+    position: fixed;
+    right: 16px;
+    bottom: calc(18px + var(--inset-base));
+    z-index: 125;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #1c63ff, #0a4fd0);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(8, 12, 28, .65), 0 2px 6px rgba(8, 12, 28, .4);
+    cursor: pointer;
+  }
+  .fab:active { transform: translateY(1px); }
+  .fab.aberto { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+  .fab-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 124;
+    border: 0;
+    background: rgba(6, 9, 18, .55);
+  }
+  .fab-folha {
+    position: fixed;
+    right: 16px;
+    bottom: calc(86px + var(--inset-base));
+    z-index: 126;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px;
+    min-width: 212px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+  .fab-folha > button {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 46px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--secondary);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .fab-folha > button.primaria { background: rgba(103, 148, 255, .13); color: #a8c2ff; font-weight: 600; }
+
+  /* O rodapé e o botão flutuante não podem se cobrir. */
+  .footer { padding-bottom: calc(84px + var(--inset-base)); }
+
+  /* A Agenda ocupa a janela inteira: o cabeçalho daqui tem 56px. */
+  .page-agenda { --topo-agenda: 56px; }
+  /* A confirmação não cabe ancorada num quadrinho de 390px de largura: vira
+     faixa no rodapé, no alcance do polegar, com os botões grandes. */
+  .cal-pop {
+    left: 10px !important;
+    right: 10px;
+    top: auto !important;
+    bottom: calc(12px + var(--inset-base));
+    width: auto;
+    padding: 16px;
+  }
+  .cal-pop > strong { font-size: 15px; }
+  .cal-pop-chave > button { min-height: 42px; font-size: 13px; }
+  .cal-pop-acoes > .btn { min-height: 46px; }
+
+  /* O menu do avatar ganha tema e "ver como" — que saíram do cabeçalho. */
+  .perfil-menu > .so-celular { display: flex; }
+  .perfil-vercomo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    color: var(--secondary);
+    font-size: 12px;
+  }
+  .perfil-vercomo > svg { color: var(--muted); flex-shrink: 0; }
+  .perfil-vercomo > span { white-space: nowrap; }
+  .perfil-vercomo select {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--input);
+    color: var(--text);
+  }
+}
+
+@keyframes folhaSobe { from { transform: translateY(14px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .folha { animation: none; } }
+
+/* No desktop o menu do avatar não repete o que já está no cabeçalho. */
+.perfil-vercomo { display: none; }
+
+/* O MENU LATERAL NO CELULAR.
+   No print de 24/11 tudo encostava na borda esquerda: o item ativo, o card
+   "Conecte suas conversas", o bloco do usuário e o "Sair". A gaveta herdava
+   os espaçamentos do menu fixo do desktop, que é estreito e tem a borda da
+   janela como respiro. Aqui o respiro é declarado: 16px dos dois lados em
+   tudo, e o item do menu com margem própria para o fundo do ativo não colar
+   na borda. */
+@media (max-width: 900px) {
+  .sidebar nav { padding-inline: 16px; }
+  .sidebar nav .nav-caption { margin-inline: -4px; padding-inline: 4px; }
+  .sidebar .nav-caption { padding-inline: 16px; }
+  .sidebar .nav-item {
+    padding: 12px 14px;
+    margin-bottom: 4px;
+    border-radius: 11px;
+    font-size: 14px;
+    gap: 13px;
+  }
+  /* O ativo ganha um indicador DENTRO do item, e não uma borda colada na
+     lateral da tela. */
+  .sidebar .nav-item.active { position: relative; }
+  .sidebar .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 50%;
+    width: 3px;
+    height: 17px;
+    border-radius: 2px;
+    background: #8db0ff;
+    transform: translateY(-50%);
+  }
+  .sidebar .brand { padding-inline: 16px; }
+  .sidebar .workspace { margin-inline: 16px; }
+  .sidebar-bottom { padding: 14px 16px calc(14px + var(--inset-base)); }
+  .sidebar .connect-card { padding: 15px; }
+  /* O bloco do usuário alinhado com os itens de cima: mesma margem lateral,
+     mesmo raio, e área de toque de 56px. */
+  .sidebar .user-profile {
+    padding: 12px 10px;
+    border-radius: 12px;
+    min-height: 56px;
+  }
+  .sidebar .user-profile:active { background: var(--panel-hover); }
+  .sidebar-bottom .text-btn { padding: 10px; min-height: 44px; }
+}
+
+/* A barra da Agenda no celular.
+   Em 390px a linha única do desktop não cabe: "Agenda", Hoje, as setas, a
+   data por extenso e o seletor de visão brigavam pelo mesmo espaço e a data
+   saía pela direita. Aqui a marca sai (o cabeçalho já diz onde estamos), a
+   data encolhe e o seletor vira um controle curto. */
+@media (max-width: 900px) {
+  .cal-topo { flex-wrap: wrap; gap: 8px; }
+  .cal-nav { flex: 1 1 100%; gap: 6px; flex-wrap: wrap; }
+  .cal-marca, .cal-intervalo, .cal-dica { display: none; }
+  /* DUAS LINHAS, e nesta ordem: quem é o closer, e depois que dia se está
+     olhando. Em uma linha única os dois grupos não cabiam e também não
+     quebravam: "Trocar closer" era desenhado por cima de "Hoje" ("Trocar
+     closeHoje") e a data terminava em "1 de d...". */
+  .cal-de-quem { flex: 1 1 100%; }
+  .cal-nav-datas { flex: 1 1 100%; gap: 6px; }
+  /* A data por extenso é a última a ceder espaço: ela é a resposta da
+     linha. O que encolhe é o resto. */
+  .cal-data { font-size: 16px; margin-left: 2px; min-width: 0; flex: 1 1 auto; }
+  .cal-nav-datas .cal-hoje, .cal-nav-datas .icon-btn { flex-shrink: 0; }
+  .cal-acoes { flex: 1 1 100%; justify-content: space-between; }
+  .cal-vista-escolha { min-width: 0; flex: 0 0 132px; }
+  .cal-hoje { padding: 8px 14px; }
+  /* A lateral vira gaveta: no celular ela ocuparia a tela inteira. */
+  .cal-corpo { grid-template-columns: minmax(0, 1fr); }
+  .cal-lateral { display: none; }
+}
+
+/* O que a varredura de alinhamento de 24/11 achou de verdade (o resto eram
+   blocos em que o ícone fica no topo de propósito). */
+@media (max-width: 900px) {
+  /* O quadro encostava na borda esquerda da tela: ele rola de lado, e a
+     primeira coluna nascia colada no vidro. */
+  .kanban { padding-inline: 2px; scroll-padding-inline: 2px; }
+  .kanban > .kanban-column:first-child { margin-left: 0; }
+  /* "Mentoria AdsBorba" era cortado três pixels antes do fim na legenda do
+     gráfico: termina em reticência. */
+  .project-legend-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* O ícone do mês no mini calendário ficava seis pixels acima do texto. */
+.cal-mini-toggle { display: flex; align-items: center; gap: 8px; }
+.cal-mini-toggle svg { flex-shrink: 0; }
+
+/* A escolha do closer no celular: um card por linha, e a agenda dele abre no
+   Dia — semana inteira em 390px não cabe para quem só quer encaixar uma
+   conversa. */
+@media (max-width: 900px) {
+  .cal-escolha-grade { grid-template-columns: minmax(0, 1fr); }
+  .cal-escolha-card { min-height: 0; padding: 16px; }
+  .cal-escolha-topo h2 { font-size: 18px; }
+  .cal-de-quem > strong { font-size: 14px; flex: 1 1 auto; min-width: 0; }
+}
+
+/* As pílulas de horário no celular: alvo de toque grande, uma por linha. */
+@media (max-width: 900px) {
+  .cal-slot { left: 6px; right: 6px; font-size: 14px; border-radius: 10px; }
+  .cal-slot:active { background: var(--cal-cor); color: #fff; }
+}
+
+/* A barra de ações do painel (Adicionar venda + busca + etapa) não cabia em
+   uma linha no celular e também não quebrava: a busca tem largura mínima e o
+   seletor não encolhe, então o texto "Todas as etapas" era desenhado por
+   cima do "Buscar…" — na tela saía "BusTodas as …". Duas linhas: os botões
+   em cima, a busca inteira embaixo. */
+@media (max-width: 760px) {
+  .inline-actions { flex-wrap: wrap; gap: 8px; }
+  .inline-actions > .search-box {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .inline-actions > .select-wrap {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 60%;
+  }
+  .inline-actions > .select-wrap > select {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* O botão flutuante é do celular, e o componente dizia que "no desktop o CSS
+   o esconde" — mas só havia regra DENTRO do `max-width: 900px`. Acima disso
+   ele continuava no DOM sem estilo nenhum: um botão solto no fim da página
+   que, em 1920, caía em cima das pílulas de horário da Agenda e roubava três
+   cliques de 17:00. */
+@media (min-width: 901px) {
+  .fab, .fab-folha, .fab-fundo { display: none !important; }
+}

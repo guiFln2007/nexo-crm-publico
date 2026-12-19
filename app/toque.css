@@ -1,0 +1,105 @@
+/* Alvo de toque no celular.
+
+   A auditoria de 20/11 mediu os controles em 390px e achou coisa de 17px: os
+   interruptores de Aparência, os botões de texto dos filtros, as linhas do
+   funil, as abas de visão. O dedo tem quase um centímetro de contato, e abaixo
+   de 40px a pessoa erra — ou pior, acerta o vizinho.
+
+   Onde dá, o controle cresce de verdade (altura mínima). Onde crescer
+   deformaria o desenho — o interruptor, o ponto do funil —, quem cresce é só a
+   ÁREA sensível, por um pseudo-elemento invisível em volta: o botão continua
+   do mesmo tamanho na tela e fica fácil de acertar.
+
+   `pointer:coarse` em vez de largura de tela: quem decide é o dedo, não o
+   tamanho da janela. Um tablet de 1024px com toque entra aqui; uma janela
+   estreita no desktop, não. */
+
+@media (pointer: coarse) {
+  /* Crescem de verdade: há espaço de sobra na vertical. */
+  .text-btn,
+  .view-switch button,
+  .admin-tabs > button,
+  .tabs > button,
+  .drawer-tabs > button,
+  .composer-tabs > button,
+  .acquisition-tabs button,
+  .escopo-switch > button,
+  .inbox-list > button {
+    min-height: 44px;
+  }
+
+  .filter-group,
+  .filter-button,
+  .select-wrap select,
+  .overview-filter-input select {
+    min-height: 44px;
+  }
+
+  /* A linha do funil e a da legenda são alvos largos e baixos: ganham altura
+     sem mudar o espaçamento do texto. */
+  .funnel-row,
+  .legend-row,
+  .task-row button,
+  .sibling {
+    min-height: 44px;
+  }
+
+  /* Ícone sozinho: 40px é o piso, mesmo quando o desenho é de 15px. */
+  .icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* Aqui o desenho não pode crescer — o interruptor viraria outro componente.
+     Então cresce só a área sensível, invisível, por fora dele. */
+  .toggle,
+  .task-check,
+  .m-fechar,
+  .funnel-row > div > span > i {
+    position: relative;
+  }
+  .toggle::after,
+  .task-check::after {
+    content: '';
+    position: absolute;
+    /* Leva qualquer controle de 17px para mais de 40px de área. */
+    inset: -13px;
+  }
+
+  /* Dois controles colados viram um só alvo se não houver respiro entre eles. */
+  .preference-row .toggle,
+  .inline-actions > * + * {
+    margin-left: 2px;
+  }
+}
+
+/* Os casos que uma regra mais específica já segurava num tamanho menor.
+   Aqui a especificidade precisa empatar ou passar a delas — e este arquivo é
+   o último a carregar, então o empate basta. */
+@media (pointer: coarse) {
+  .page-dashboard .overview-filter-actions .text-btn,
+  .overview-filter-actions .text-btn { min-height: 44px; }
+
+  .btn.small { min-height: 40px; }
+
+  /* Botão sem classe nenhuma dentro dos cards de convite ("Olhar meu
+     pipeline", "Agendar uma call"): 16px de altura porque o desenho é só
+     texto com um ícone. Cresce a área, não o traço. */
+  .insight-card button,
+  .empty-state button,
+  .panel-bottom button { min-height: 44px; }
+}
+
+/* O resto do que a medição em 390px achou: os botões do cabeçalho das telas,
+   o gatilho do seletor de período, o ícone solto da barra de filtros e o
+   "Adicionar lead" do rodapé das colunas do pipeline. Todos entre 34 e 38px —
+   perto, e ainda assim abaixo do que o dedo pede. */
+@media (pointer: coarse) {
+  .heading-actions .btn,
+  .date-range-trigger,
+  /* `.filterbar .date-range-trigger` já valia 35px e tem especificidade
+     maior: para vencer é preciso empatar o seletor, não só vir depois. */
+  .filterbar .date-range-trigger,
+  .filterbar .icon-btn,
+  .add-card { min-height: 42px; }
+}

@@ -1,0 +1,119 @@
+/* Aviso de venda nova: canto SUPERIOR direito, logo abaixo do cabeçalho,
+   empilhando para baixo. Era no rodapé à direita, que é onde o olho não está
+   quando entra venda — e no celular ficava em cima da barra do navegador.
+   Fica acima do toast (z-index 150) porque é o único aviso que a pessoa não
+   pode perder, e abaixo do modal (100 no overlay, mas o modal prende o foco).
+
+   `--aviso-topo` é a altura do cabeçalho flutuante (14px de margem + 62px de
+   barra) mais uma folga. Cravar o número em dois lugares já desalinhou isto
+   antes. */
+.venda-avisos{--aviso-topo:92px;position:fixed;right:22px;top:var(--aviso-topo);z-index:160;
+  display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:none;
+  max-width:min(370px,calc(100vw - 32px));max-height:calc(100dvh - var(--aviso-topo) - 22px);overflow:hidden}
+.venda-aviso{pointer-events:auto;display:flex;align-items:flex-start;gap:12px;width:100%;padding:14px 14px 14px 15px;border:1px solid #73c5a53d;border-radius:11px;background:var(--panel);box-shadow:var(--shadow);animation:vendaEntra .22s ease}
+
+/* O verde é o mesmo do selo de ganho e do banner de venda: dinheiro tem uma
+   cor só no CRM inteiro. */
+.venda-aviso-icone{display:flex;align-items:center;justify-content:center;width:33px;height:33px;min-width:33px;border-radius:9px;background:#73c5a514;border:1px solid #73c5a52e;color:#83cdb1}
+.venda-aviso>div{flex:1;min-width:0}
+.venda-aviso strong{display:block;font-size:12px;font-weight:600;color:var(--text);letter-spacing:-.2px}
+.venda-aviso p{font-size:11px;color:var(--secondary);margin:4px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.venda-aviso small{display:block;font-size:9px;color:var(--muted);margin-top:5px;letter-spacing:.3px;text-transform:uppercase}
+.venda-aviso>.icon-btn{margin:-4px -4px 0 0}
+
+/* Entra de cima, que é de onde ele vem agora. */
+@keyframes vendaEntra{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Celular: topo da tela, ocupando a largura, abaixo do cabeçalho — cobrir o
+   botão do menu com um aviso que some sozinho deixaria a pessoa sem saída. */
+@media(max-width:760px){
+  .venda-avisos{--aviso-topo:84px;right:12px;left:12px;max-width:none}
+  .venda-aviso{padding:12px}
+  .venda-aviso p{white-space:normal}
+}
+
+/* Quem pediu menos movimento no sistema não quer card saltando na tela. */
+@media(prefers-reduced-motion:reduce){
+  .venda-aviso{animation:none}
+}
+
+/* A linha da comissão pode ter duas linhas: "Mentoria LTA 8.0 · sua parte
+   R$ 2.152,14" não cabe em 11px numa coluna de card. O resto dos avisos
+   continua numa linha só, com reticência. */
+.venda-aviso.com-comissao p{white-space:normal;overflow:visible;line-height:1.45;color:var(--text)}
+.venda-aviso.com-comissao{border-color:#73c5a566}
+
+/* O convite para ligar o aviso no celular. Só aparece em tela estreita, no
+   topo do conteúdo, e some depois de duas dispensas. */
+.convite-push{position:relative;display:flex;align-items:flex-start;gap:12px;
+  margin:0 0 14px;padding:14px 40px 14px 14px;border:1px solid #6796ff4d;border-radius:13px;
+  background:linear-gradient(180deg,#6796ff14,transparent);animation:vendaEntra .22s ease}
+.convite-push-icone{display:flex;align-items:center;justify-content:center;width:36px;height:36px;
+  min-width:36px;border-radius:10px;background:#6796ff1f;border:1px solid #6796ff3d;color:#8fb2ff}
+.convite-push>div:nth-child(2){flex:1;min-width:0}
+.convite-push strong{display:block;font-size:13px;font-weight:650;color:var(--text);letter-spacing:-.2px}
+.convite-push p{margin:5px 0 0;font-size:11.5px;line-height:1.55;color:var(--secondary)}
+.convite-push p b{color:var(--text);font-weight:600}
+.convite-push p svg{display:inline-block;vertical-align:-2px;color:var(--secondary)}
+.convite-push-acoes{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex-shrink:0}
+.convite-push-acoes .btn{min-height:40px;padding:0 16px;justify-content:center;white-space:nowrap}
+.convite-push-acoes .text-btn{font-size:11px;text-align:center}
+.convite-push-x{position:absolute;top:6px;right:6px}
+/* Sem o botão de ativar, a caixa de ações não reserva largura nem altura:
+   ela vira só o "Agora não", logo abaixo do texto. */
+.convite-push-acoes[data-so-dispensar]{align-self:flex-end;justify-content:flex-start}
+.convite-push-acoes[data-so-dispensar] .text-btn{padding:0;text-align:left}
+
+@media(max-width:560px){
+  /* Em 390px os botões ao lado do texto deixam o título com duas palavras por
+     linha: eles descem para a própria linha, em largura cheia. */
+  .convite-push{flex-wrap:wrap}
+  .convite-push-acoes{flex-direction:row;width:100%;margin-top:4px}
+  .convite-push-acoes[data-so-dispensar]{margin-top:0;width:auto}
+  .convite-push-acoes .btn{flex:1}
+  .convite-push-acoes .text-btn{flex:0 0 auto;padding:0 10px}
+}
+
+/* "Nova versão, toque para atualizar". A faixa INTEIRA é o botão: alvo pequeno
+   dentro de um aviso é o que faz a pessoa tocar três vezes e desistir. Fica no
+   topo do conteúdo, em qualquer largura — quem passa dias com o CRM aberto no
+   celular é a equipe, mas quem fica com a aba aberta no desktop também. */
+.faixa-nova-versao{display:flex;align-items:center;gap:10px;width:100%;
+  margin:0 0 14px;padding:12px 14px;border:1px solid #6796ff5c;border-radius:13px;
+  background:linear-gradient(180deg,#6796ff1a,transparent);color:var(--text);
+  font:inherit;text-align:left;cursor:pointer;min-height:48px;
+  animation:vendaEntra .22s ease}
+.faixa-nova-versao:hover{border-color:#6796ff8a;background:#6796ff24}
+.faixa-nova-versao svg{color:#8fb2ff;flex-shrink:0}
+.faixa-nova-versao span{font-size:12.5px;line-height:1.45}
+.faixa-nova-versao strong{font-weight:650;letter-spacing:-.2px}
+
+/* ATUALIZAÇÃO OBRIGATÓRIA: a versão de baixo está quebrada e o CRM vai se
+   recarregar sozinho no primeiro momento seguro. Âmbar, e não azul: azul é a
+   novidade que pode esperar, esta não pode. A seta gira para dizer que algo
+   está em curso — quem lê "vai se atualizar sozinho" numa faixa parada fica
+   esperando um botão. */
+.faixa-nova-versao.obrigatoria{border-color:#f3ae4d66;background:linear-gradient(180deg,#f3ae4d1f,transparent)}
+.faixa-nova-versao.obrigatoria:hover{border-color:#f3ae4d99;background:#f3ae4d26}
+.faixa-nova-versao.obrigatoria svg{color:#f3c178;animation:versaoGira 1.6s linear infinite}
+@keyframes versaoGira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.faixa-nova-versao.obrigatoria svg{animation:none}}
+
+/* A tela de ativação do primeiro login pelo celular. Tela cheia de propósito:
+   a faixa é fácil de dispensar sem ler, e foi por isso que `push_subscriptions`
+   ficou onze dias com zero linhas. O botão é grande porque a ação é UMA. */
+.ativacao{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:var(--bg);
+  /* 100dvh e não 100vh: no iPhone a janela de layout não encolhe com a barra
+     de endereço, e o botão caía atrás dela. */
+  min-height:100dvh;animation:vendaEntra .2s ease}
+.ativacao-corpo{width:100%;max-width:380px;text-align:center}
+.ativacao-icone{display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;
+  margin-bottom:22px;border-radius:21px;background:#6796ff1f;border:1px solid #6796ff3d;color:#8fb2ff}
+.ativacao h2{font-size:23px;line-height:1.3;letter-spacing:-.7px;font-weight:700}
+.ativacao p{margin:12px 0 26px;font-size:13px;line-height:1.65;color:var(--secondary)}
+.ativacao p b{color:var(--text);font-weight:600}
+.ativacao p svg{display:inline-block;vertical-align:-3px;color:var(--secondary)}
+/* Alvo generoso: a ação principal da tela não pode exigir precisão de dedo. */
+.ativacao-botao{width:100%;min-height:52px;font-size:14px}
+.ativacao-depois{margin-top:16px;font-size:12px;color:var(--muted)}
