@@ -19,9 +19,7 @@
   .opts-err{color:var(--danger);margin:-16px 0 18px;display:none}
   .opts-err.on{display:block}
   .sending{display:none}
-  .lista-intro{list-style:none;display:grid;gap:12px;margin:0}
-  .lista-intro li{display:flex;gap:12px;color:#a9acb4;font-size:16px;line-height:1.55}
-  .lista-intro li::before{content:"";width:5px;height:5px;margin-top:10px;border-radius:50%;background:var(--silver);flex-shrink:0}
+  .intro p.t.intro-simples{margin:0;max-width:52ch;color:#a9acb4;font-size:16px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -112,15 +110,11 @@ function intro(){
     <div class="brand-lock">
       <img class="axo-logo" src="/marca-axo-2x.png" srcset="/marca-axo.png 1x, /marca-axo-2x.png 2x" alt="AXO" width="241" height="64">
       <span class="axo-sep"></span>
-      <span class="axo-sub">LT Academy</span>
+      <img class="lt-logo" src="/marca-lt-academy-2x.png" srcset="/marca-lt-academy.png 1x, /marca-lt-academy-2x.png 2x" alt="LT Academy" width="103" height="56">
     </div>
     <span class="selo">Processo seletivo</span>
     <h1>Vagas de SDR e Closer</h1>
-    <ul class="lista-intro">
-      <li>São até ${Math.max(...["sdr","closer"].map(v => QUESTIONS.filter(q => !q.vagas || q.vagas.includes(v)).length))} perguntas, uma por vez</li>
-      <li>Algumas simulam situações reais de venda</li>
-      <li>Suas respostas ficam salvas neste aparelho até o envio</li>
-    </ul>
+    <p class="t intro-simples">Preencha o formulário abaixo para se candidatar. Leva poucos minutos e é só responder com sinceridade.</p>
     <p class="t small aviso" style="margin-top:22px">Ao enviar, você autoriza o uso dos seus dados apenas neste processo seletivo.</p>
     <div class="sticky-cta on"><div class="sticky-in"><button class="btn full" id="start">${comecou ? "Continuar candidatura" : "Começar candidatura"}</button></div></div>
   </section>`);
