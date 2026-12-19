@@ -19,10 +19,11 @@
 import { env } from "cloudflare:workers";
 import { db } from "@/lib/d1";
 import {
-  camposDaAplicacao, ETIQUETA_DA_APLICACAO, lerAplicacao, ORIGEM_DA_APLICACAO,
+  camposDaAplicacao, ETIQUETA_DA_APLICACAO, lerAplicacao, NOME_DO_FORMULARIO, ORIGEM_DA_APLICACAO,
 } from "@/lib/aplicacao";
 import { avisoDaAplicacao, mesmoToken, quemAvisarAplicacao } from "@/lib/formulario";
 import { gravarFormulario } from "@/lib/formulario-gravar";
+import { registrarResposta } from "@/lib/formularios-respostas";
 import { avisarPessoa, pushConfigurado } from "@/lib/push";
 import { normalizarHost } from "@/lib/host";
 
@@ -99,6 +100,16 @@ export async function POST(request: Request) {
   const salvo = r.gravado;
 
   // ----- daqui para baixo nada pode derrubar a resposta: o lead já entrou -----
+  // O envio em si, para a tela Formulários (a ficha guarda só o último).
+  try {
+    await registrarResposta({
+      formulario: NOME_DO_FORMULARIO, operacao: salvo.operacao, dealId: salvo.dealId,
+      nome: a.entrada.nome, email: a.entrada.email ?? null, telefone: a.entrada.telefone ?? null,
+      instagram: a.entrada.instagram ?? null, score: a.score, respostas: a.respostas, utm: a.utm,
+      origem: a.utm.utm_source || null,
+    });
+  } catch (e) { console.error("formulario_respostas:", e instanceof Error ? e.message : e); }
+
   let avisados = 0;
   if (pushConfigurado()) {
     const aviso = avisoDaAplicacao(a.entrada.nome, a.score, salvo.jaEra, salvo.dealId);

@@ -5,6 +5,7 @@ import {avisarCallDoCloser,callQueMudou,pecasDaCall} from '@/lib/avisar-call';
 import {abrirAgendaDeCloserNovo} from '@/lib/agenda-padrao';
 import {avisarNoShow,noShowQueEntrou} from '@/lib/avisar-no-show';
 import {avisarVendaManual,vendaManualQueEntrou} from '@/lib/avisar-venda-manual';
+import {apagarRespostasDoLead} from '@/lib/formularios-respostas';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){try{
   // `rev` só vem da busca automática. Igual à do banco, nada mudou e a resposta
@@ -14,6 +15,11 @@ export async function GET(request:Request){try{
   const c=await context(request);return json({state:visibleState(c.state,c.actor),actor:c.actor,revision:c.revision,demo:c.demo,verComo:c.verComo});
 }catch(e){return failure(e);}}
 export async function POST(request:Request){try{verifyOrigin(request);const raw=await request.text();assert(raw.length<60000,'Solicitação muito grande.');const command=JSON.parse(raw);assert(!['attachment.add','learning.lesson.file','success.file'].includes(command.type),'Use o envio de arquivos para anexar.');const c=await context(request);if(command.type!=='automation.run')assert(command.revision===c.revision,'CONFLICT');const state=mutateState(c.state,command,c.actor,c.demo);if(JSON.stringify(state)===JSON.stringify(c.state))return json({state:visibleState(state,c.actor),actor:c.actor,revision:c.revision,demo:c.demo,verComo:c.verComo});const resposta=await save(c,state);
+  /* Apagar de vez leva junto as respostas de formulário do lead: são dado
+     pessoal, e sem o lead elas não aparecem em tela nenhuma. */
+  if(command.type==='lead.apagar'&&typeof command.payload?.dealId==='string'&&!state.deals.some(d=>d.id===command.payload.dealId)){
+    try{await apagarRespostasDoLead(command.payload.dealId);}catch{/* o lead já saiu */}
+  }
   /* Closer novo nasce com a agenda ABERTA — 24h nos sete dias, para o SDR
      poder marcar desde o primeiro momento. Aqui o caso é a PROMOÇÃO: quem era
      SDR e virou closer não passa pelo formulário da Equipe nem pelo

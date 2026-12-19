@@ -24,6 +24,7 @@ import {AcquisitionInsights,FunnelWorkspace} from './operations/acquisition';
 import {eligibleRecipients} from '@/lib/task-assignment';
 import {AutomationStatus} from './automation-status';
 const GrowthWorkspace=lazy(()=>import('./growth/workspace').then(m=>({default:m.GrowthWorkspace})));
+const Formularios=lazy(()=>import('./growth/formularios').then(m=>({default:m.Formularios})));
 import {SyncGuard} from '@/lib/sync-guard';
 import {InstagramConnection} from './instagram-connection';
 import {projectFinancials} from '@/lib/project-financials';
@@ -110,7 +111,7 @@ const PREFETCH:Record<string,()=>Promise<unknown>>={
   metricas:()=>import('./metricas'),
   dashboard:()=>import('./grafico-ritmo'),
   success:()=>import('./success/workspace'),
-  forms:()=>import('./growth/workspace'),
+  forms:()=>import('./growth/formularios'),
   courses:()=>import('./growth/workspace'),
   training:()=>import('./engagement/training'),
   operationMap:()=>import('./engagement/map'),
@@ -461,7 +462,8 @@ const interval=setInterval(poll,5000);const rules=setInterval(()=>{if(background
           formato do que vai aparecer — não uma tela branca. */}
       <Suspense fallback={<><span className="barra-espera" aria-hidden="true"/><Esqueleto forma={FORMA_DA_TELA[page] ?? 'painel'}/></>}>
       {['success','followupInfinite','training','operationMap'].includes(page)&&<EngagementWorkspace page={page}/>}
-      {(page==='forms'||page==='courses')&&<GrowthWorkspace page={page} actor={actor} projects={state.projects} activeProject={filters.project} demo={demo} notify={notify}/>}
+      {page==='forms'&&<Formularios operacao={filters.project} abrirLead={id=>{setPage('pipeline');setSelected(id);}} notify={notify}/>}
+      {page==='courses'&&<GrowthWorkspace page={page} actor={actor} projects={state.projects} activeProject={filters.project} demo={demo} notify={notify}/>}
       {page==='appearance'&&<ExperienceSettings experience={experience} light={light} onTheme={changeTheme} push={push}/>} {page==='operations'&&<Operations/>}{page==='experiments'&&<TestesEDesempenho/>}{page==='funnels'&&<Funnels/>}{page==='dashboard'&&<Dashboard/>}{page==='pipeline'&&<Pipeline/>}{page==='leads'&&<Leads/>}{page==='inbox'&&<Conversations/>}{page==='agenda'&&<Agenda/>}{page==='tasks'&&<Tasks/>}{page==='finance'&&<Finance/>}{page==='compradores'&&<Compradores projetos={state.projects} notify={notify} onPipeline={()=>void refresh()}/>}{page==='automations'&&<Automations/>}{page==='integrations'&&<Integrations/>}{page==='team'&&<Team/>}{page==='pagamentos'&&<Pagamentos notify={notify}/>}{page==='iscas'&&<Iscas state={state} project={filters.project} busy={busy} abrirLead={setSelected} salvar={(payload)=>mutate('isca.salvar',payload)}/>}{page==='metricas'&&<Metricas/>}{page==='admin'&&<Admin/>}{page==='lixeira'&&<Lixeira/>}
       </Suspense>
       <AcoesFlutuantes acoes={acoesDaTela}/>

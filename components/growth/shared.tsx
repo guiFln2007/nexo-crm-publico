@@ -15,7 +15,7 @@ export function SectionTitle({ title, subtitle, action }: { title: string; subti
 export function Field({ label, children, hint, full }: { label: string; children: React.ReactNode; hint?: string; full?: boolean }) { return <label className={`g-field ${full ? 'g-full' : ''}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>; }
 export function Progress({ value, large = false }: { value: number | null; large?: boolean }) { return <div className={`g-progress ${large ? 'g-progress-large' : ''}`}><div><span>{value === null ? 'Sem dados' : `${value}%`}</span>{large && <small>do conteúdo assistido</small>}</div><div className="g-progress-track" role="progressbar" aria-label="Conteúdo assistido" aria-valuenow={value ?? undefined} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${value || 0}%` }} /></div></div>; }
 export function Person({ name, subtitle }: { name: string; subtitle?: string }) { return <div className="g-person"><span className="g-avatar">{name.split(' ').slice(0, 2).map(w => w[0]).join('')}</span><span><strong>{name}</strong>{subtitle && <small>{subtitle}</small>}</span></div>; }
-export function GDialog({ title, subtitle, children, onClose, wide = false }: { title: string; subtitle?: string; children: React.ReactNode; onClose: () => void; wide?: boolean }) {
+export function GDialog({ title, subtitle, children, onClose, wide = false, kicker = 'NEXO · MVP INTERATIVO' }: { title: string; subtitle?: string; children: React.ReactNode; onClose: () => void; wide?: boolean; kicker?: string }) {
   const ref = useRef<HTMLDivElement>(null), titleId = useId();
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -35,6 +35,6 @@ export function GDialog({ title, subtitle, children, onClose, wide = false }: { 
     document.addEventListener('keydown', key);
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', key); previous?.focus(); };
   }, []);
-  return <div className="g-overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`g-dialog ${wide ? 'g-dialog-wide' : ''}`}><div className="g-dialog-head"><div><span className="g-kicker">NEXO · MVP INTERATIVO</span><h2 id={titleId}>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-btn" aria-label="Fechar janela" onClick={onClose}><X size={20} /></button></div><div className="g-dialog-body">{children}</div></div></div>;
+  return <div className="g-overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`g-dialog ${wide ? 'g-dialog-wide' : ''}`}><div className="g-dialog-head"><div><span className="g-kicker">{kicker}</span><h2 id={titleId}>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-btn" aria-label="Fechar janela" onClick={onClose}><X size={20} /></button></div><div className="g-dialog-body">{children}</div></div></div>;
 }
 export function ApiHint({ onClick }: { onClick: () => void }) { return <button className="g-api-hint" onClick={onClick}><span><i />Conexões por API · próximas etapas</span><ArrowUpRight size={15} /></button>; }
