@@ -77,3 +77,15 @@ yarn-error.log*
 
 # Medicoes de desempenho e de layout: numero de maquina, gerado por script.
 /medicoes/
+
+# --- AXO Fase 0 ---
+*.db
+*.db-*
+*.sqlite
+.whatsapp-profile
+/_backups/
+*.mp4
+*.mov
+*.webm
+*.tar.gz
+*.zip

@@ -195,9 +195,12 @@ test('quem não é o closer da call nem gestão não devolve',()=>{
  assert.throws(()=>apply(s,'call.devolver',{dealId,motivo:'Fora do perfil'},outro),/closer|permiss/i);
 });
 
-test('o quadro tem seis colunas e ninguém fica fora dele',()=>{
+test('o quadro tem sete colunas e ninguém fica fora dele',()=>{
  const {COLUNAS_PIPELINE,colunaDe,STAGES}=require('../lib/crm') as typeof import('../lib/crm');
- assert.deepEqual([...COLUNAS_PIPELINE],['conversation','scheduled','callDone','won','lost','followup']);
+ // No-show virou coluna em 09/12: o lead que não apareceu ficava escondido no
+ // meio de "Em conversa", com o horário queimado e sem ninguém vendo.
+ assert.deepEqual([...COLUNAS_PIPELINE],['conversation','scheduled','noShow','callDone','won','lost','followup']);
+ assert.equal(colunaDe('noShow'),'noShow');
  // Toda etapa que existe no sistema cai em alguma coluna: lead não some do quadro.
  for (const s of STAGES) assert.ok(COLUNAS_PIPELINE.includes(colunaDe(s.id)),`${s.id} ficou sem coluna`);
  assert.equal(colunaDe('booking'),'conversation','marcando call é o mesmo momento de em conversa');

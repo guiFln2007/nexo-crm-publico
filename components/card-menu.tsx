@@ -15,10 +15,10 @@
 //     kanban começa — sem isso, abrir o menu iniciava um arrasto do card.
 
 import {useEffect, useRef, useState} from 'react';
-import {CalendarPlus, MoreHorizontal, MoveRight, Trash2, UserRound, UserX} from 'lucide-react';
+import {CalendarCheck, CalendarPlus, MoreHorizontal, MoveRight, Trash2, UserRound, UserX} from 'lucide-react';
 import {STAGES, type Deal, type Stage} from '@/lib/crm';
 
-export function MenuDoCard({deal, nome, onAbrir, onAgendar, onMover, onNoShow, onExcluir}: {
+export function MenuDoCard({deal, nome, onAbrir, onAgendar, onMover, onNoShow, onRemarcar, onExcluir}: {
   deal: Deal;
   nome: string;
   onAbrir: () => void;
@@ -26,6 +26,8 @@ export function MenuDoCard({deal, nome, onAbrir, onAgendar, onMover, onNoShow, o
   onMover: (etapa: Stage) => void;
   /** Só vem quando o lead tem call agendada: é o caminho do no-show no celular. */
   onNoShow?: () => void;
+  /** Só vem para o lead que está na coluna No-show. */
+  onRemarcar?: () => void;
   onExcluir: () => void;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -75,6 +77,10 @@ export function MenuDoCard({deal, nome, onAbrir, onAgendar, onMover, onNoShow, o
             caminho do no-show ali, e por isso ele fica ANTES de "Mover para"
             — quem abre o menu com a call furada quer este, não a lista de
             etapas. */}
+        {/* REMARCAR vem PRIMEIRO e em verde no lead que furou: no celular este
+            menu e o atalho, e remarcar e a unica acao desta coluna que
+            devolve a venda. */}
+        {onRemarcar && <button type="button" role="menuitem" className="menu-remarcar" onClick={escolher(onRemarcar)}><CalendarCheck size={15} />Remarcar call</button>}
         {onNoShow && <button type="button" role="menuitem" onClick={escolher(onNoShow)}><UserX size={15} />Marcar no-show</button>}
         <button type="button" role="menuitem" onClick={e => {parar(e); setMovendo(true);}}><MoveRight size={15} />Mover para…</button>
         <button type="button" role="menuitem" className="perigo" onClick={escolher(onExcluir)}><Trash2 size={15} />Excluir</button>

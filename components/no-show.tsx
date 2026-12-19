@@ -13,9 +13,9 @@
 // `crm.tsx`.
 
 import {useEffect, useState} from 'react';
-import {CalendarPlus, UserX, Undo2} from 'lucide-react';
-import {callDoNoShow, horaDaCall, podeDesfazer, segundosParaDesfazer} from '@/lib/no-show';
-import type {Deal, Meeting} from '@/lib/crm';
+import {CalendarPlus, Clock, UserX, Undo2} from 'lucide-react';
+import {callDoNoShow, desde, horaDaCall, origemDoContato, podeDesfazer, segundosParaDesfazer, ultimoContato, urgencia} from '@/lib/no-show';
+import type {Deal, Meeting, Message} from '@/lib/crm';
 
 /**
  * O relógio da contagem do desfazer.
@@ -109,4 +109,54 @@ export function AcoesPosNoShow({deal, agora, busy, onRemarcar, onDesfazer}: {
       <Undo2 size={13} />Desfazer ({Math.floor(resta / 60)}:{String(resta % 60).padStart(2, '0')})
     </button>}
   </div>;
+}
+
+/**
+ * O relógio do CONTADOR DE CONTATO, de minuto em minuto.
+ *
+ * Separado do relógio do desfazer, que bate de segundo em segundo e só vive
+ * dez minutos: aqui o que muda é "há 2h 15min", e um tique por segundo seria
+ * 59 renderizações jogadas fora por minuto, em todo card da coluna.
+ *
+ * Ele acorda no segundo zero do minuto seguinte e só então passa a bater de
+ * minuto em minuto — senão o número viraria em instantes diferentes em cada
+ * card, dependendo de quando cada um montou.
+ */
+export function useRelogioDeMinuto(ativo: boolean) {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    if (!ativo) return;
+    let intervalo: ReturnType<typeof setInterval> | undefined;
+    setAgora(Date.now());
+    const alinhar = setTimeout(() => {
+      setAgora(Date.now());
+      intervalo = setInterval(() => setAgora(Date.now()), 60_000);
+    }, 60_000 - (Date.now() % 60_000));
+    return () => { clearTimeout(alinhar); if (intervalo) clearInterval(intervalo); };
+  }, [ativo]);
+  return agora;
+}
+
+/**
+ * Há quanto tempo ninguém fala com este lead.
+ *
+ * O custo do no-show não é a call perdida: é o lead esfriando enquanto
+ * ninguém remarca. O número anda sozinho e muda de cor — verde até 2h,
+ * amarelo até 24h, vermelho depois —, e o tooltip diz DE ONDE ele saiu:
+ * número sem procedência não se audita, e a diferença entre "a última
+ * mensagem foi ontem" e "ninguém nunca falou com ele" muda o que se faz.
+ */
+export function ContadorDeContato({deal, mensagens, agora, timeZone}: {
+  deal: Deal;
+  mensagens: Message[];
+  agora: number;
+  timeZone?: string;
+}) {
+  const contato = ultimoContato(deal, mensagens);
+  if (!contato) return null;
+  return <span className={`no-show-contato ${urgencia(contato.em, agora)}`}
+    title={origemDoContato(contato, timeZone)}>
+    <Clock size={10} />
+    Último contato {desde(contato.em, agora)}
+  </span>;
 }

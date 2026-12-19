@@ -8,6 +8,7 @@ import {limparPrequal,pesosValidos,PERGUNTAS} from './score';
 import {DURACAO_CALL} from './agenda';
 import {motivoFinal,motivosDe,PRODUTOS_CALL,PRODUTO_PADRAO,type ResultadoCall} from './call-resultado';
 import {callDoNoShow,podeDesfazer,podeMarcarNoShow,horaDaCall} from './no-show';
+import {atribuirIsca} from './iscas';
 import type {PesosScore} from './score';
 export type Command={type:string;payload:Record<string,any>};
 export function mutateState(input:State,command:Command,actor:Actor,demo=false):State{
@@ -65,6 +66,24 @@ export function mutateState(input:State,command:Command,actor:Actor,demo=false):
     Object.assign(d,{source:p.source||'Instagram',project:operation,product:clean(p.product),campaign:clean(p.campaign),ownerId:owner,sdrId:sdr,closerId:p.closerId?member(p.closerId,operation):(admin?'':(old?.closerId||'')),value:amount(p.value??0),tags:Array.isArray(p.tags)?p.tags.slice(0,10).map((t:unknown)=>clean(t,40)):[],notes:clean(p.notes,5000)});
     if(p.funnelId)assert(s.funnels.some(f=>f.id===p.funnelId&&f.project===operation&&(f.active||old?.funnelId===f.id)),'Funil de origem inválido.');d.funnelId=p.funnelId||d.funnelId||s.funnels.find(f=>f.project===operation&&f.name==='Direto / indicação / outros')?.id;if(p.awareness)assert(AWARENESS.includes(p.awareness),'Nível de consciência inválido.');d.awareness=p.awareness||d.awareness||'Não identificado';
     if(Object.prototype.hasOwnProperty.call(p,'prequal'))d.prequal=limparPrequal(p.prequal);
+    /* A ISCA. Quatro caminhos, em ordem de confianca (ver lib/iscas.ts): a
+       story que a Meta informou, o `ref` do link, a palavra-chave na primeira
+       mensagem e, por ultimo, a escolha do SDR. Guardar COMO foi atribuido
+       importa tanto quanto a atribuicao: um numero que mistura "a Meta disse"
+       com "o SDR achou" nao serve para decidir onde gastar o proximo story. */
+    if(Object.prototype.hasOwnProperty.call(p,'iscaId')){
+      const escolhida=clean(p.iscaId);
+      if(!escolhida)delete d.isca;
+      else{
+        assert((s.iscas||[]).some(i=>i.id===escolhida&&i.project===operation),'Isca nao encontrada nesta operacao.');
+        d.isca={iscaId:escolhida,como:'manual',em:now};
+      }
+    }else if(!old&&!d.isca){
+      const auto=atribuirIsca({iscas:s.iscas||[],project:operation,
+        storyId:clean(p.storyId)||undefined,ref:clean(p.ref)||undefined,
+        primeiraMensagem:clean(p.primeiraMensagem,2000)||undefined});
+      if(auto)d.isca={...auto,em:now};
+    }
     if(!old){autoAssign(s,d);s.deals.unshift(d);history(d,'Oportunidade criada.');if(d.stage==='followup')syncPipelineFollowup(s,d,now,{enter:true,actor});rules('lead_created',d);}else history(d,'Cadastro atualizado.');
   }else if(type==='lead.lixeira'){
     /* Remoção reversível. O card sai do quadro, das buscas, das métricas e do
@@ -194,8 +213,46 @@ export function mutateState(input:State,command:Command,actor:Actor,demo=false):
       awarenessBefore:d.awareness||'Não identificado',awarenessAfter:d.awareness||'Não identificado',
       action:'',resourceUrl:'',objections:resultado==='lost'?motivo:'',experimentId:'',variant:''});
     rules('stage_changed',d);
+  }else if(type==='isca.salvar'){
+    assert(manager,'Acesso restrito à gestão.');
+    const operation=project(p.project||s.projects.find(x=>canProject(x,actor))||'');
+    const titulo=clean(p.titulo,160);assert(titulo.length>=2,'Dê um nome para a isca.');
+    const plataformas=['instagram-story','instagram-post','youtube','outro'];
+    assert(plataformas.includes(p.plataforma),'Plataforma inválida.');
+    s.iscas||=[];
+    const antiga=p.id?s.iscas.find(i=>i.id===p.id):undefined;
+    if(p.id)assert(antiga,'Isca não encontrada.');
+    const isca={
+      id:antiga?.id||uid(),project:antiga?.project||operation,plataforma:p.plataforma,titulo,
+      data:validDate(p.data)?p.data:(antiga?.data||now),
+      link:clean(p.link,1000),palavraChave:clean(p.palavraChave,40),
+      ref:clean(p.ref,80),storyId:clean(p.storyId,200),
+      ativa:p.ativa!==false,criadaEm:antiga?.criadaEm||now,
+      ...(antiga?.insights?{insights:antiga.insights}:{}),
+    };
+    if(antiga)Object.assign(antiga,isca);else s.iscas.unshift(isca);
   }else if(type==='lead.move'){
     const d=dealMovivel(),to=p.stage as Stage;assert(STAGES.some(x=>x.id===to),'Etapa inválida.');if(d.stage===to)return s;
+    /* ARRASTAR PARA No-show FAZ O MESMO QUE O BOTÃO.
+       Duas portas para o mesmo fato não podem deixar estados diferentes: se o
+       arrasto só trocasse a coluna, o lead ficaria em No-show com a call ainda
+       `Agendada`, o horário do closer ocupado e o SDR sem aviso — e a tela
+       diria uma coisa enquanto a agenda diria outra. Sem call agendada, o
+       arrasto só muda a etapa: aí não há call para marcar. */
+    if(to==='noShow'&&!d.noShow){
+      const call=callDoNoShow(d,s.meetings);
+      if(call){
+        assert(podeMarcarNoShow(d,call,actor),'Só o closer da call, o SDR do lead ou a gestão podem marcar no-show.');
+        call.status='No-show';
+        d.noShow={em:now,porId:actor.id,porNome:actor.name,meetingId:call.id,inicioDaCall:call.start,stageAntes:d.stage};
+        history(d,`No-show na call das ${horaDaCall(call.start,s.settings.timezone)}: o lead não apareceu. Marcado por ${actor.name}.`);
+      }
+    }
+    /* SAIR do No-show limpa o registro: o lead voltou a ter caminho, e manter
+       o `deal.noShow` deixaria a etiqueta no card e o botão de desfazer vivos
+       numa coluna onde eles não querem dizer nada. A call continua `No-show`
+       no histórico — isso aconteceu e não se apaga. */
+    if(d.stage==='noShow'&&to!=='noShow'&&d.noShow)delete d.noShow;
     // Quem encerra responde pelo fechamento: é o que a métrica por closer lê.
     if(['won','lost'].includes(to)&&!d.closerId)d.closerId=actor.id;
     if(['won','lost'].includes(to))assert(clean(p.reason||p.notes)||s.feedback.some(f=>f.dealId===d.id&&f.kind==='Closer'&&f.outcome===to),'Registre por que fechou ou não fechou antes de encerrar a oportunidade.');
@@ -283,7 +340,13 @@ export function mutateState(input:State,command:Command,actor:Actor,demo=false):
     // nas métricas — e o card não tem dono para mostrar.
     if(!d.sdrId&&actor.id!==owner)d.sdrId=actor.id;
     d.closerId=owner;
-    const m:Meeting={id:old?.id||uid(),createdAt:old?.createdAt||now,title:clean(p.title)||'Call de diagnóstico',dealId:d.id,ownerId:owner,start:p.start,duration,notes:clean(p.notes,2000),status:'Agendada',link};if(old)Object.assign(old,m);else s.meetings.push(m);if(!['won','lost'].includes(d.stage))d.stage='scheduled';history(d,`Call agendada para ${stamp(p.start,true)}.`);rules('stage_changed',d);
+    const m:Meeting={id:old?.id||uid(),createdAt:old?.createdAt||now,title:clean(p.title)||'Call de diagnóstico',dealId:d.id,ownerId:owner,start:p.start,duration,notes:clean(p.notes,2000),status:'Agendada',link};if(old)Object.assign(old,m);else s.meetings.push(m);
+    /* REMARCAR FECHA O NO-SHOW. O lead voltou a ter call, então o registro sai
+       junto com a etiqueta e o botão de desfazer — desfazer agora devolveria
+       uma call que foi substituída. A call antiga fica `No-show` no
+       histórico: ela aconteceu, ou melhor, não aconteceu, e isso é o registro. */
+    if(d.noShow)delete d.noShow;
+    if(!['won','lost'].includes(d.stage))d.stage='scheduled';history(d,`Call agendada para ${stamp(p.start,true)}.`);rules('stage_changed',d);
   }else if(type==='call.noshow'){
     /* O LEAD NÃO APARECEU.
        Nada aqui apaga a call: ela fica `No-show`, com o horário em que era
@@ -303,9 +366,9 @@ export function mutateState(input:State,command:Command,actor:Actor,demo=false):
     /* O retrato do que muda, para o desfazer REPOR em vez de inverter:
        inverter erraria se outra pessoa mexesse no lead no meio do caminho. */
     d.noShow={em:now,porId:actor.id,porNome:actor.name,meetingId:m.id,inicioDaCall:m.start,stageAntes:d.stage};
-    /* `booking` é a etapa de quem precisa de call marcada, e é a MESMA a que a
-       reunião cancelada já levava. O fluxo de remarcação não é novo. */
-    d.stage='booking';
+    /* Coluna própria desde 09/12. Antes era `booking`, e o lead sumia no meio
+       de "Em conversa" com o horário já queimado. */
+    d.stage='noShow';
     history(d,`No-show na call das ${horaDaCall(m.start,s.settings.timezone)}: o lead não apareceu. Marcado por ${actor.name}.`);
   }else if(type==='call.noshow.desfazer'){
     /* Desfazer repõe o retrato. A janela é curta de propósito: isto conserta o
@@ -358,9 +421,18 @@ export function mutateState(input:State,command:Command,actor:Actor,demo=false):
     // Reaproveita o `lead.save` inteiro (validação, funil, atribuição, regras)
     // em vez de recriar o cadastro aqui. O resultado volta para `s`, que é o
     // objeto devolvido no fim.
+    /* O que a conversa sabe sobre a origem vai junto: a story respondida e o
+       `ref` do link, que o parser passou a ler, e o texto da PRIMEIRA
+       mensagem, para a palavra-chave. Se o SDR escolheu a isca na mao, ela
+       manda — `iscaId` tem prioridade dentro do `lead.save`. */
+    const primeira=[...(dm.mensagens||[])].sort((a,b)=>String(a.at).localeCompare(String(b.at)))
+      .find(m=>m.direction==='in')?.text||'';
     Object.assign(s,mutateState(s,{type:'lead.save',payload:{name:nome,phone:dm.phone||'',email:dm.email||'',
       instagram:dm.instagram||'',reuseContact:true,value:0,ownerId:clean(p.ownerId)||actor.id,
-      source:dm.channel,project:dm.project,stage:'conversation'}},actor));
+      source:dm.channel,project:dm.project,stage:'conversation',
+      ...(clean(p.iscaId)?{iscaId:clean(p.iscaId)}:{}),
+      storyId:(dm as {storyId?:string}).storyId||'',ref:(dm as {ref?:string}).ref||'',
+      primeiraMensagem:primeira}},actor));
     assert(s.deals.length>antes,'Não foi possível criar o lead.');
     const novo=s.deals[0];
     const contato=s.contacts.find(c=>c.id===novo.contactId);

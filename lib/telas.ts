@@ -15,7 +15,8 @@ export type Tela =
   | "operations" | "dashboard" | "pipeline" | "leads" | "forms" | "courses"
   | "inbox" | "agenda" | "followupInfinite" | "success" | "training"
   | "operationMap" | "metricas" | "tasks" | "finance" | "compradores" | "experiments"
-  | "funnels" | "automations" | "integrations" | "team" | "admin" | "appearance" | "lixeira";
+  | "funnels" | "automations" | "integrations" | "team" | "admin" | "appearance" | "lixeira"
+  | "pagamentos" | "iscas";
 
 /** Papel de quem manda na operação. O dono entra aqui sempre. */
 export const ehAdmin = (a: Actor) => a.isOwner || a.role === "Administrador";
@@ -60,6 +61,9 @@ export const TELAS: Record<Tela, { papeis: Role[]; soAdmin?: true; desligada?: t
   compradores: { papeis: [...GESTAO, "Suporte/CS"] },
   experiments: { papeis: GESTAO },
   funnels: { papeis: GESTAO },
+  /* Iscas é de quem decide o que postar, e de quem atribui o lead: gestão e
+     vendas. Nao tem dado sensivel — e numero de post, nao de gente. */
+  iscas: { papeis: VENDAS },
   /* Desligadas em 20/11.
      Automações: ninguém usava, e a tela ainda oferecia criar regra.
      Lixeira: a lista quebrava a página inteira quando o contato de um card
@@ -69,6 +73,9 @@ export const TELAS: Record<Tela, { papeis: Role[]; soAdmin?: true; desligada?: t
   integrations: { papeis: [], soAdmin: true },
   team: { papeis: [], soAdmin: true },
   admin: { papeis: [], soAdmin: true },
+  /* Salário e Pix da equipe. `soAdmin` fecha para todo papel que não seja
+     Administrador, o Gestor inclusive: gestor cuida de operação, não de folha. */
+  pagamentos: { papeis: [], soAdmin: true },
   appearance: { papeis: TODOS },
   lixeira: { papeis: VENDAS, desligada: true },
 };
@@ -94,6 +101,8 @@ export function telaInicial(a: Actor): Tela {
  * primeiro.
  */
 const ROTAS: [string, Tela][] = [
+  ["/api/pagamentos", "pagamentos"],
+  ["/api/iscas", "iscas"],
   ["/api/equipe", "team"],
   // O desempenho da equipe vive dentro da tela `experiments` (no menu:
   // Desempenho), mas e mais fechado do que ela: aqui o gate e o da tela, e a

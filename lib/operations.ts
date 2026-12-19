@@ -6,6 +6,7 @@ export const DEFAULT_STAGES:ProjectDetails['stageNotes']={
  conversation:{description:'Primeiro contato recebido. Entender a origem, o perfil e o contexto do lead.',exit:'Necessidade identificada, responsável atribuído e próximo passo registrado.'},
  booking:{description:'Lead demonstrou interesse. O SDR qualifica o cenário e combina o melhor horário.',exit:'Horário confirmado, responsável definido e reunião registrada na agenda.'},
  scheduled:{description:'Call confirmada. Preparar diagnóstico, revisar ações do SDR e executar o pitch atribuído.',exit:'Registrar pitch, objeções, resultado e motivo ao concluir a reunião.'},
+ noShow:{description:'O lead não apareceu na call. O horário foi liberado e o próximo passo é remarcar.',exit:'Remarcar a call, mandar para follow-up ou encerrar como perda — com o motivo.'},
  followup:{description:'A decisão ainda está em aberto. Retomar com contexto, conteúdo e um prazo claro.',exit:'Registrar próxima ação e data; avançar quando houver decisão ou nova reunião.'},
  won:{description:'Proposta aceita e venda registrada com valor, condições e forma de pagamento.',exit:'Explicar o motivo do fechamento e acompanhar o recebimento no financeiro.'},
  lost:{description:'Oportunidade encerrada sem venda. O aprendizado permanece no histórico.',exit:'Motivo de perda obrigatório; registrar objeções e contexto para análises futuras.'},
@@ -33,7 +34,11 @@ const templates=[
 /** A ordem em que as origens aparecem no formulário de lead. */
 export const ORIGENS_EM_ORDEM=['YouTube','Story de isca','Story com formulário','Chamou pelo story (direct)','Grupo de networking','WhatsApp','Aluno LTG','Aluno LTA','Indicação','Outro','Projeto 0 aos 100k'];
 export function defaultFunnels(project:string):Funnel[]{return templates.map(([name,description,entry,qualification,nextStep],i)=>({id:`funnel:${encodeURIComponent(project)}:${i}`,project,name,description,entry,qualification,nextStep,active:true}));}
-export function ensureProject(s:State,project:string){s.projectDetails[project]||={description:'Operação comercial independente, com equipe e indicadores próprios.',stageNotes:structuredClone(DEFAULT_STAGES)};if(!s.funnels.some(f=>f.project===project))s.funnels.push(...defaultFunnels(project));}
+export function ensureProject(s:State,project:string){s.projectDetails[project]||={description:'Operação comercial independente, com equipe e indicadores próprios.',stageNotes:structuredClone(DEFAULT_STAGES)};
+ /* Etapa nova precisa de descrição nos projetos que JÁ EXISTEM: `||=` acima só
+    cobre o projeto que nasce agora, e sem isto a coluna No-show apareceria sem
+    a linha que explica o que fazer nela. */
+ for(const[etapa,nota]of Object.entries(DEFAULT_STAGES))s.projectDetails[project].stageNotes[etapa]||=structuredClone(nota);if(!s.funnels.some(f=>f.project===project))s.funnels.push(...defaultFunnels(project));}
 /**
  * Divisao comeca vazia e continua vazia ate alguem preencher em Administracao.
  * Os socios (nome, e-mail, percentual) moram no documento do CRM, gravados
@@ -56,7 +61,54 @@ export function upgradeState(input:State,ownerId:string):State{
  s.fees=s.fees.flatMap(f=>f.project?[f]:s.projects.map((project,i)=>({...f,project,id:i===0?f.id:`${f.id}::${project}`})));
  s.rules=s.rules.flatMap(r=>r.project?[r]:s.projects.map((project,i)=>({...r,project,id:i===0?r.id:`${r.id}::${project}`,runs:i===0?r.runs:0})));
  s.integrations=Object.fromEntries(Object.entries(s.integrations).map(([key,v])=>{const project=v.project||s.projects[0],channel=v.channel||key;return[`${project}::${channel}`,{...v,project,channel}];}));
- ensureLifecycle(s);ensureSuccess(s);ensureDivisao(s);s.schemaVersion=2;return s;
+ ensureLifecycle(s);ensureSuccess(s);ensureDivisao(s);
+ migrarNoShowParaColuna(s);
+ garantirFolha(s);
+ s.iscas||=[];
+ s.schemaVersion=5;return s;
+}
+
+/**
+ * MIGRAÇÃO 3 → 4: a folha da equipe (09/12).
+ *
+ * Cria a estrutura vazia, com o lembrete DESLIGADO. Ela nasce desligada de
+ * propósito: o e-mail carrega salário e chave Pix, e uma feature que começa
+ * mandando esse dado sozinha no primeiro deploy seria a pior estreia possível.
+ * Quem liga é quem administra, pelo switch da aba.
+ *
+ * `||=` e não `=`: rodar de novo num documento que já tem folha não pode
+ * apagar quem já foi cadastrado.
+ */
+export function garantirFolha(s:State){
+ s.folha||={lembreteLigado:false,destinatarios:[],pessoas:[],pagos:[]};
+ s.folha.pessoas||=[];s.folha.pagos||=[];s.folha.destinatarios||=[];
+ return s.folha;
+}
+
+/**
+ * MIGRAÇÃO 2 → 3: o no-show ganhou coluna própria (09/12).
+ *
+ * Até a versão 2, marcar no-show mandava o lead para `booking` com o registro
+ * em `deal.noShow` e uma etiqueta no card. Quem já estava assim precisa ir
+ * para a coluna nova, senão fica escondido no meio de "Em conversa" — com o
+ * horário queimado e sem ninguém vendo.
+ *
+ * Ela roda dentro de `upgradeState`, que passa em TODA leitura e escrita do
+ * documento: a versão publicada migra sozinha na primeira vez que alguém abrir
+ * o CRM, sem script, sem janela e sem ninguém lembrar de rodar nada.
+ *
+ * O critério é estreito de propósito: `booking` MAIS registro de no-show. Lead
+ * que alguém moveu para outra etapa de propósito depois de marcar não é
+ * arrastado de volta — a intenção de quem mexeu vale mais que a arrumação.
+ */
+export function migrarNoShowParaColuna(s:State){
+ if((s.schemaVersion??0)>=3)return 0;
+ let movidos=0;
+ for(const d of s.deals){
+  if(d.stage!=='booking'||!d.noShow)continue;
+  d.stage='noShow';movidos++;
+ }
+ return movidos;
 }
 export function assignExperiment(deal:Deal,experiment:Experiment,method:'random'|'manual'='random',variant?:'A'|'B'){
  deal.experimentAssignments||=[];if(deal.experimentAssignments.some(a=>a.experimentId===experiment.id))return;

@@ -7,7 +7,7 @@
 //   - o horário do closer volta a ficar LIVRE quando a call era futura, porque
 //     a ocupação só olha `status === 'Agendada'`. É o mesmo mecanismo da call
 //     cancelada, e não um caminho novo;
-//   - o lead vai para `booking`, a etapa de quem precisa de call marcada;
+//   - o lead vai para a COLUNA No-show, que ele ganhou em 09/12;
 //   - quem pode é o closer da call, o SDR do lead e a gestão;
 //   - o desfazer REPÕE o estado anterior e vence em 10 minutos;
 //   - no-show não conta como call feita nem como perda — tem a coluna dele, e
@@ -15,8 +15,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mutateState} from '../lib/commands';
-import {emptyState, visibleState, type Actor, type Deal, type Member, type State} from '../lib/crm';
-import {JANELA_DESFAZER_MS, avisoDoNoShow, horaDaCall, podeDesfazer, podeMarcarNoShow} from '../lib/no-show';
+import {COLUNAS_PIPELINE, STAGES, colunaDe, emptyState, visibleState, type Actor, type Deal, type Member, type State} from '../lib/crm';
+import {migrarNoShowParaColuna, upgradeState} from '../lib/operations';
+import {JANELA_DESFAZER_MS, avisoDoNoShow, desde, horaDaCall, origemDoContato, podeDesfazer, podeMarcarNoShow, ultimoContato, urgencia} from '../lib/no-show';
 import {noShowQueEntrou} from '../lib/avisar-no-show';
 import {calcularDesempenho} from '../lib/desempenho';
 import {DURACAO_CALL} from '../lib/agenda';
@@ -64,9 +65,9 @@ test('o no-show deixa a call No-show, sem apagá-la', () => {
   assert.equal(depois.meetings[0].start, AMANHA, 'o horário em que ela era para acontecer fica registrado');
 });
 
-test('o lead sai de Call agendada e vai para Marcando call', () => {
+test('o lead sai de Call agendada e vai para a coluna No-show', () => {
   const depois = marcar(comCallAgendada(), ator('caio', 'Closer Sênior'));
-  assert.equal(depois.deals[0].stage, 'booking');
+  assert.equal(depois.deals[0].stage, 'noShow');
 });
 
 test('o registro guarda quem marcou, quando, e a etapa de onde o lead saiu', () => {
@@ -104,7 +105,7 @@ test('o horário do closer volta a ficar LIVRE quando a call era futura', () => 
 test('call que já passou também aceita no-show, e aí não há horário a liberar', () => {
   const depois = marcar(comCallAgendada(ONTEM), ator('caio', 'Closer Sênior'));
   assert.equal(depois.meetings[0].status, 'No-show');
-  assert.equal(depois.deals[0].stage, 'booking');
+  assert.equal(depois.deals[0].stage, 'noShow');
 });
 
 test('o SDR do lead e a gestão também podem marcar; um estranho não', () => {
@@ -250,4 +251,199 @@ test('a taxa do SDR conta na janela da call MARCADA, não na do no-show', () => 
   assert.equal(sdr.callsMarcadas, 1);
   assert.equal(sdr.noShow, 1, 'na janela que contém o agendamento, a falta aparece');
   assert.equal(sdr.taxaNoShow, 100);
+});
+
+// ===========================================================================
+// A COLUNA No-show (09/12)
+// ===========================================================================
+
+test('No-show é coluna do quadro, logo depois de Call agendada', () => {
+  const ordem = [...COLUNAS_PIPELINE];
+  assert.equal(ordem[ordem.indexOf('scheduled') + 1], 'noShow', 'ela vem logo depois da call agendada');
+  assert.equal(colunaDe('noShow'), 'noShow', 'não cai dentro de outra coluna');
+  const etapa = STAGES.find((s) => s.id === 'noShow')!;
+  assert.equal(etapa.name, 'No-show');
+  assert.ok(!/\p{Extended_Pictographic}/u.test(etapa.name + etapa.short), 'sem emoji');
+});
+
+test('o closer enxerga a coluna No-show', () => {
+  // Sem isto o lead sumiria da tela de quem acabou de marcar.
+  const s = comCallAgendada();
+  const depois = marcar(s, ator('caio', 'Closer Sênior'));
+  const visto = visibleState(depois, ator('caio', 'Closer Sênior'));
+  assert.equal(visto.deals.length, 1, 'o closer continua vendo o lead que ele marcou');
+  assert.equal(visto.deals[0].stage, 'noShow');
+});
+
+test('ARRASTAR para No-show faz o mesmo que o botão', () => {
+  /* Duas portas para o mesmo fato não podem deixar estados diferentes: se o
+     arrasto só trocasse a coluna, o lead ficaria em No-show com a call ainda
+     Agendada e o horário do closer ocupado. */
+  const s = comCallAgendada();
+  const depois = mutateState(s, {type: 'lead.move', payload: {dealId: 'd1', stage: 'noShow'}}, ator('caio', 'Closer Sênior'));
+  assert.equal(depois.deals[0].stage, 'noShow');
+  assert.equal(depois.meetings[0].status, 'No-show', 'a call foi marcada, como no botão');
+  assert.equal(depois.deals[0].noShow?.porId, 'caio', 'com registro de quem fez');
+  /* `history[0]` e a linha "Movido de ... para ...", que o proprio `lead.move`
+     grava depois. A do no-show fica logo abaixo dela. */
+  assert.ok(depois.deals[0].history.some((h) => /No-show na call das/.test(h.text)), 'o historico registra a call furada');
+});
+
+test('arrastar SEM call agendada só muda a etapa', () => {
+  const s = comCallAgendada();
+  s.meetings[0].status = 'Cancelada';
+  s.deals[0].stage = 'conversation';
+  /* Pelo DONO: o closer nao enxerga lead em "Em conversa" (ETAPAS_DO_CLOSER),
+     entao quem faria este arrasto e o SDR ou quem administra. */
+  const depois = mutateState(s, {type: 'lead.move', payload: {dealId: 'd1', stage: 'noShow'}}, ator('dono', 'Gui', {isOwner: true}));
+  assert.equal(depois.deals[0].stage, 'noShow');
+  assert.equal(depois.deals[0].noShow, undefined, 'não há call para marcar, então não há registro');
+  assert.equal(depois.meetings[0].status, 'Cancelada', 'a call cancelada não é mexida');
+});
+
+test('SAIR do No-show limpa o registro, e a call continua No-show no histórico', () => {
+  const comNoShow = marcar(comCallAgendada(), ator('caio', 'Closer Sênior'));
+  for (const destino of ['followup', 'conversation'] as const) {
+    const depois = mutateState(comNoShow, {type: 'lead.move', payload: {dealId: 'd1', stage: destino}}, ator('caio', 'Closer Sênior'));
+    assert.equal(depois.deals[0].stage, destino);
+    assert.equal(depois.deals[0].noShow, undefined, `${destino}: a etiqueta e o desfazer saem junto`);
+    assert.equal(depois.meetings[0].status, 'No-show', `${destino}: a call não deixa de ter acontecido`);
+  }
+});
+
+test('REMARCAR devolve o lead para Call agendada e fecha o no-show', () => {
+  const comNoShow = marcar(comCallAgendada(), ator('caio', 'Closer Sênior'));
+  const nova = new Date(Date.now() + 3 * 86_400_000).toISOString();
+  const depois = mutateState(comNoShow, {
+    type: 'meeting.save',
+    payload: {dealId: 'd1', ownerId: 'caio', start: nova, duration: DURACAO_CALL, title: 'Call remarcada'},
+  }, ator('caio', 'Closer Sênior'));
+  assert.equal(depois.deals[0].stage, 'scheduled', 'volta para Call agendada');
+  assert.equal(depois.deals[0].noShow, undefined, 'o registro sai: desfazer devolveria uma call substituída');
+  const antiga = depois.meetings.find((m) => m.id === 'm1')!;
+  assert.equal(antiga.status, 'No-show', 'a call furada continua no histórico');
+  assert.equal(depois.meetings.length, 2, 'e a nova entra ao lado dela');
+});
+
+test('a MIGRAÇÃO leva para a coluna quem estava em Marcando call com registro', () => {
+  /* O estado como a versão 2 deixava: `booking` com `deal.noShow`. É o caso
+     do Fellype Souza na cópia de produção, marcado em 09/12. */
+  const s = marcar(comCallAgendada(), ator('caio', 'Closer Sênior'));
+  s.deals[0].stage = 'booking';
+  s.schemaVersion = 2;
+  const movidos = migrarNoShowParaColuna(s);
+  assert.equal(movidos, 1);
+  assert.equal(s.deals[0].stage, 'noShow');
+});
+
+test('a migração NÃO arrasta quem alguém moveu de propósito', () => {
+  // Lead com registro de no-show que foi para follow-up fica onde está: a
+  // intenção de quem mexeu vale mais que a arrumação.
+  const s = marcar(comCallAgendada(), ator('caio', 'Closer Sênior'));
+  s.deals[0].stage = 'followup';
+  s.schemaVersion = 2;
+  assert.equal(migrarNoShowParaColuna(s), 0);
+  assert.equal(s.deals[0].stage, 'followup');
+});
+
+test('a migração roda uma vez só', () => {
+  const s = marcar(comCallAgendada(), ator('caio', 'Closer Sênior'));
+  s.deals[0].stage = 'booking';
+  s.schemaVersion = 3;
+  assert.equal(migrarNoShowParaColuna(s), 0, 'documento já na versão 3 não é tocado');
+  assert.equal(s.deals[0].stage, 'booking');
+});
+
+test('upgradeState migra sozinho, que é como isso chega em produção', () => {
+  const s = marcar(comCallAgendada(), ator('caio', 'Closer Sênior'));
+  s.deals[0].stage = 'booking';
+  s.schemaVersion = 2;
+  const depois = upgradeState(s, s.ownerId);
+  assert.equal(depois.deals[0].stage, 'noShow', 'a primeira leitura depois do deploy já corrige');
+  // A versao sobe a cada migracao nova do documento; o que este teste cobra
+  // e que a do no-show JA RODOU, e nao o numero em si.
+  assert.ok((depois.schemaVersion ?? 0) >= 3);
+});
+
+test('a coluna No-show tem descrição, inclusive em projeto que já existia', () => {
+  const s = comCallAgendada();
+  // Um projeto antigo, com as notas da versão 2 (sem a etapa nova).
+  s.projectDetails[OPERACAO] = {description: 'x', stageNotes: {scheduled: {description: 'a', exit: 'b'}}};
+  const depois = upgradeState(s, s.ownerId);
+  const nota = depois.projectDetails[OPERACAO].stageNotes.noShow;
+  assert.ok(nota?.description, 'sem isto a coluna aparece sem a linha que explica o que fazer');
+  assert.match(nota.description, /não apareceu/i);
+});
+
+// ===========================================================================
+// O CONTADOR DE CONTATO no card da coluna (09/12)
+// ===========================================================================
+
+const msg = (at: string, direction: 'in' | 'out' | 'note' = 'in', status = 'received') =>
+  ({dealId: 'd1', at, direction, status});
+
+test('o contador conta da ULTIMA mensagem trocada com o lead', () => {
+  const d = {id: 'd1'};
+  const c = ultimoContato(d, [msg('2026-12-08T10:00:00.000Z'), msg('2026-12-09T08:00:00.000Z', 'out', 'sent')]);
+  assert.equal(c?.em, '2026-12-09T08:00:00.000Z', 'a mais recente, venha de quem vier');
+  assert.equal(c?.fonte, 'mensagem');
+});
+
+test('nota interna e rascunho NAO contam como contato', () => {
+  /* Seria a forma mais facil de zerar o contador sem ter feito nada: escrever
+     um bilhete para si mesmo nao e falar com o lead. */
+  const d = {id: 'd1', noShow: {em: 'x', porId: 'c', porNome: 'C', meetingId: 'm1', inicioDaCall: '2026-12-08T13:00:00.000Z', stageAntes: 'scheduled' as const}};
+  const so = ultimoContato(d, [msg('2026-12-09T09:00:00.000Z', 'note', 'note'), msg('2026-12-09T09:30:00.000Z', 'out', 'draft')]);
+  assert.equal(so?.fonte, 'call', 'sobra a call que ele faltou');
+  assert.equal(so?.em, '2026-12-08T13:00:00.000Z');
+});
+
+test('sem mensagem nenhuma, conta desde a call que ele faltou', () => {
+  const d = {id: 'd1', noShow: {em: 'x', porId: 'c', porNome: 'C', meetingId: 'm1', inicioDaCall: '2026-12-08T13:00:00.000Z', stageAntes: 'scheduled' as const}};
+  const c = ultimoContato(d, []);
+  assert.equal(c?.fonte, 'call');
+  assert.match(origemDoContato(c!), /call que ele faltou/i);
+});
+
+test('sem mensagem e sem no-show, nao ha o que contar', () => {
+  assert.equal(ultimoContato({id: 'd1'}, []), null);
+});
+
+test('mensagem de OUTRO lead nao conta', () => {
+  const c = ultimoContato({id: 'd1'}, [{dealId: 'd2', at: '2026-12-09T10:00:00.000Z', direction: 'in', status: 'received'}]);
+  assert.equal(c, null);
+});
+
+test('o formato e curto: duas casas, no maximo', () => {
+  const base = Date.parse('2026-12-09T12:00:00.000Z');
+  const ha = (ms: number) => desde(new Date(base - ms).toISOString(), base);
+  assert.equal(ha(30_000), 'agora', 'menos de um minuto');
+  assert.equal(ha(12 * 60_000), 'há 12min');
+  assert.equal(ha(60 * 60_000), 'há 1h', 'hora cheia nao mostra "0min"');
+  assert.equal(ha((2 * 60 + 15) * 60_000), 'há 2h 15min');
+  assert.equal(ha(24 * 3_600_000), 'há 1d');
+  assert.equal(ha((3 * 24 + 4) * 3_600_000), 'há 3d 4h', 'passou de um dia, o minuto sai');
+  assert.equal(ha(-5_000), 'agora', 'horario no futuro nao vira numero negativo');
+});
+
+test('as cores de urgencia: verde ate 2h, amarelo ate 24h, vermelho depois', () => {
+  const base = Date.parse('2026-12-09T12:00:00.000Z');
+  const em = (ms: number) => urgencia(new Date(base - ms).toISOString(), base);
+  assert.equal(em(0), 'ok');
+  assert.equal(em(119 * 60_000), 'ok', 'uma hora e 59 ainda e verde');
+  assert.equal(em(2 * 3_600_000), 'atencao', 'nas 2h vira amarelo');
+  assert.equal(em(23 * 3_600_000), 'atencao');
+  assert.equal(em(24 * 3_600_000), 'tarde', 'nas 24h vira vermelho');
+  assert.equal(em(10 * 24 * 3_600_000), 'tarde');
+});
+
+test('o tooltip diz de onde o horario veio, com a hora no fuso da operacao', () => {
+  const daMensagem = origemDoContato({em: '2026-12-09T17:00:00.000Z', fonte: 'mensagem'});
+  assert.match(daMensagem, /Última mensagem/i);
+  assert.match(daMensagem, /14:00/, 'fuso de Sao Paulo, nao UTC');
+  const daCall = origemDoContato({em: '2026-12-09T17:00:00.000Z', fonte: 'call'});
+  assert.match(daCall, /Não há mensagem registrada/i);
+  for (const t of [daMensagem, daCall]) {
+    assert.ok(!/\p{Extended_Pictographic}/u.test(t), 'sem emoji');
+  }
 });

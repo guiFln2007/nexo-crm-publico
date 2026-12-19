@@ -15,6 +15,12 @@ export const STAGES = [
   { id: 'conversation', name: 'Em conversa', short: 'Em conversa', color: '#7fa6ff' },
   { id: 'booking', name: 'Marcando call', short: 'Marcando call', color: '#c9ced6' },
   { id: 'scheduled', name: 'Call agendada', short: 'Call agendada', color: '#e6bd7e' },
+  /* O lead que não apareceu tem coluna própria desde 09/12. Antes ele voltava
+     para "Marcando call" com uma etiqueta, e isso o enterrava no meio da
+     primeira coluna: quem abria o quadro não via que havia horário queimado
+     esperando remarcação. A cor é da família do LOSS, mas mais apagada —
+     no-show é ruim e não é perda, e as duas colunas ficam lado a lado. */
+  { id: 'noShow', name: 'No-show', short: 'No-show', color: '#cf8fa0' },
   { id: 'callDone', name: 'Call feita', short: 'Call feita', color: '#8fb8c9' },
   { id: 'followup', name: 'FUP', short: 'Follow-up', color: '#aeb3bb' },
   { id: 'won', name: 'WIN', short: 'Venda ganha', color: '#7fd3ab' },
@@ -22,8 +28,8 @@ export const STAGES = [
 ] as const;
 
 /**
- * As seis colunas do quadro: Em conversa → Call agendada → Call feita → WIN /
- * LOSS / FUP.
+ * As colunas do quadro: Em conversa → Call agendada → No-show → Call feita →
+ * WIN / LOSS / FUP.
  *
  * FUP virou coluna em 19/11/2026: a call que termina em "me chama semana que
  * vem" não é nem fechamento nem perda, e deixá-la empilhada em "Call feita"
@@ -35,7 +41,7 @@ export const STAGES = [
  * conversa" para quem olha o funil. Lead nessa etapa aparece na coluna para
  * onde a migração o levaria — ver scripts/migrar-etapas.mjs.
  */
-export const COLUNAS_PIPELINE = ['conversation', 'scheduled', 'callDone', 'won', 'lost', 'followup'] as const;
+export const COLUNAS_PIPELINE = ['conversation', 'scheduled', 'noShow', 'callDone', 'won', 'lost', 'followup'] as const;
 
 /** Onde um lead aparece no quadro de cinco colunas. */
 export function colunaDe(stage: Stage): typeof COLUNAS_PIPELINE[number] {
@@ -45,6 +51,10 @@ export function colunaDe(stage: Stage): typeof COLUNAS_PIPELINE[number] {
 
 export type {NoShow} from './no-show';
 import type {NoShow} from './no-show';
+export type {Folha, PessoaDaFolha, PagamentoFeito} from './pagamentos';
+import type {Folha} from './pagamentos';
+export type {Isca, AtribuicaoDaIsca, PlataformaDaIsca} from './iscas';
+import type {Isca, AtribuicaoDaIsca} from './iscas';
 export type Assignment={experimentId:string;variant:'A'|'B';at:string;method:'random'|'manual'};
 export type Funnel={id:string;project:string;name:string;description:string;entry:string;qualification:string;nextStep:string;active:boolean};
 export type ProjectDetails={description:string;stageNotes:Record<string,{description:string;exit:string}>};
@@ -132,7 +142,7 @@ export type Attachment = { id: string; name: string; size: number; type: string 
 export type Deal = { /** O valor que o closer declarou no WIN, e quando. Fica guardado mesmo depois
  *  de a venda da plataforma chegar: é com ele que o card mostra a diferença. */
   valorDeclarado?: number; valorDeclaradoEm?: string;
-  vendaRegistrada?: boolean; noShow?: NoShow; deletedAt?: string; deletedBy?: string; stageAntes?: Stage; winReason?: string; resumoCall?: string; prequal?: Prequal; funnelId?: string; awareness?: string; temperature?: 'frio'|'aquecido'|'quente'; atribuidoEm?: string; wonAt?: string; experimentAssignments?: Assignment[]; id: string; contactId: string; stage: Stage; source: Channel; project: string; product: string; campaign: string; ownerId: string; sdrId: string; closerId: string; value: number; tags: string[]; notes: string; createdAt: string; updatedAt: string; followupAt?: string; lossReason?: string; history: Activity[]; attachments: Attachment[]; fields: Record<string,string> };
+  vendaRegistrada?: boolean; isca?: AtribuicaoDaIsca; noShow?: NoShow; deletedAt?: string; deletedBy?: string; stageAntes?: Stage; winReason?: string; resumoCall?: string; prequal?: Prequal; funnelId?: string; awareness?: string; temperature?: 'frio'|'aquecido'|'quente'; atribuidoEm?: string; wonAt?: string; experimentAssignments?: Assignment[]; id: string; contactId: string; stage: Stage; source: Channel; project: string; product: string; campaign: string; ownerId: string; sdrId: string; closerId: string; value: number; tags: string[]; notes: string; createdAt: string; updatedAt: string; followupAt?: string; lossReason?: string; history: Activity[]; attachments: Attachment[]; fields: Record<string,string> };
 /**
  * Call devolvida pelo closer ao SDR. Vira metrica dos dois lados: quantas o SDR
  * entregou fora do perfil e quantas o closer recusou, sempre com o motivo.
@@ -180,7 +190,7 @@ export type Divisao = {
   atualizadoEm: string | null;
 };
 
-export type State = { reset?: {em:string;por?:string;cards:string[];calls:string[];tasks:string[];followups:string[]}; lixeira?: Deal[]; scorePesos?: PesosScore; ocupacao?: { ownerId: string; start: string; duration: number }[]; disponibilidade?: { id: string; memberId: string; project: string; dia: number; inicio: string; fim: string }[]; dms?: Dm[]; rodizioLeads?:{ativo:boolean;minutos:number}; devolucoes:Devolucao[]; divisao?:Divisao; success:SuccessState; followups:Followup[]; learning:Learning; operationMaps:Record<string,OperationMap>; followupNotices:AppNotice[]; followupDaily:Record<string,string>; teams:SalesTeam[]; cloudAutomation?: {id:string;at:string}; schemaVersion: number; ownerId: string; projectDetails: Record<string,ProjectDetails>; funnels: Funnel[]; experiments: Experiment[]; feedback: Feedback[]; inboundIds?: string[]; contacts: Contact[]; deals: Deal[]; tasks: Task[]; meetings: Meeting[]; sales: Sale[]; fees: Fee[]; members: Member[]; messages: Message[]; rules: Rule[]; logs: AutomationLog[]; projects: string[]; lossReasons: string[]; audit: Activity[]; settings: { name: string; timezone: string; workingStart: string; workingEnd: string; slaHours: number; verComo?: boolean; instagramDms?: boolean }; integrations: Record<string, { account: string; notes: string; project?: string; channel?: string; instagramAccountId?: string; lastWebhookAt?: string }> };
+export type State = { iscas?: Isca[]; folha?: Folha; reset?: {em:string;por?:string;cards:string[];calls:string[];tasks:string[];followups:string[]}; lixeira?: Deal[]; scorePesos?: PesosScore; ocupacao?: { ownerId: string; start: string; duration: number }[]; disponibilidade?: { id: string; memberId: string; project: string; dia: number; inicio: string; fim: string }[]; dms?: Dm[]; rodizioLeads?:{ativo:boolean;minutos:number}; devolucoes:Devolucao[]; divisao?:Divisao; success:SuccessState; followups:Followup[]; learning:Learning; operationMaps:Record<string,OperationMap>; followupNotices:AppNotice[]; followupDaily:Record<string,string>; teams:SalesTeam[]; cloudAutomation?: {id:string;at:string}; schemaVersion: number; ownerId: string; projectDetails: Record<string,ProjectDetails>; funnels: Funnel[]; experiments: Experiment[]; feedback: Feedback[]; inboundIds?: string[]; contacts: Contact[]; deals: Deal[]; tasks: Task[]; meetings: Meeting[]; sales: Sale[]; fees: Fee[]; members: Member[]; messages: Message[]; rules: Rule[]; logs: AutomationLog[]; projects: string[]; lossReasons: string[]; audit: Activity[]; settings: { name: string; timezone: string; workingStart: string; workingEnd: string; slaHours: number; verComo?: boolean; instagramDms?: boolean }; integrations: Record<string, { account: string; notes: string; project?: string; channel?: string; instagramAccountId?: string; lastWebhookAt?: string }> };
 export type Actor = { isOwner: boolean; projects: string[]; id: string; name: string; role: Role; allLeads: boolean; finance: boolean; export: boolean };
 export const uid = () => crypto.randomUUID();
 export const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -293,7 +303,7 @@ export function canProject(project:string,a:Actor){return a.isOwner||a.projects.
 const VE_LEADS:Role[]=['Administrador','Gestor','SDR','Closer','Suporte/CS'];
 
 /** As etapas que são trabalho do closer: é o que ele enxerga. */
-const ETAPAS_DO_CLOSER:Stage[]=['scheduled','callDone','won','lost','followup'];
+const ETAPAS_DO_CLOSER:Stage[]=['scheduled','noShow','callDone','won','lost','followup'];
 
 /**
  * Este lead aparece para esta pessoa?
@@ -310,12 +320,11 @@ export function veLead(d:Deal,a:Actor){
   if(d.sdrId===a.id||d.ownerId===a.id)return true;
   // O closer entra quando a call é dele, e só a partir do momento em que ela
   // existe: lead ainda em conversa é trabalho do SDR.
-  /* O NO-SHOW É A EXCEÇÃO, e ela existe por causa do desfazer.
-     Marcar no-show manda o lead para `booking`, que não é etapa do closer: sem
-     isto o lead desapareceria da tela dele no mesmo clique, levando junto o
-     botão de desfazer — e quem errou o dedo não teria como voltar. Ele
-     continua vendo enquanto o registro existir; passada a janela, o desfazer
-     some e o lead volta a ser trabalho do SDR, que é quem remarca. */
+  /* `noShow` agora é etapa do closer (acima), então o lead que ele marcou
+     continua à vista. A exceção pelo REGISTRO fica assim mesmo: ela cobre o
+     lead que já saiu da coluna — movido para FUP, por exemplo — e ainda está
+     dentro da janela de desfazer. Sem ela, mover o próprio lead faria o botão
+     de voltar atrás sumir junto. */
   if(d.closerId===a.id)return ETAPAS_DO_CLOSER.includes(d.stage)||!!d.noShow;
   return false;
 }
@@ -353,6 +362,14 @@ export function visibleState(entrada:State,a:Actor):State {
      a tela de ninguém. Ele não apaga nada — ver `lib/reset.ts`. */
   const s=semArquivados(entrada);
   const data=structuredClone(s),allowed=new Set(s.projects.filter(p=>canProject(p,a)));
+  /* A FOLHA SAI AQUI, e sai inteira.
+     Salário e chave Pix são o único dado do CRM que ninguém além de quem
+     administra pode ver — nem de relance, nem numa exportação, nem num log.
+     Esconder a aba no menu não bastaria: o documento inteiro vai para o
+     navegador em `/api/crm`, e quem abrisse as ferramentas do navegador leria
+     o Pix de todo mundo. Por isso o campo é APAGADO do objeto, e não
+     esvaziado: campo vazio ainda diz que ele existe. */
+  if(!(a.isOwner||a.role==='Administrador'))delete (data as {folha?:unknown}).folha;
   // A caixa de entrada é da operação, como o quadro: quem trabalha nela vê as
   // conversas dela, e só delas. Editor não cuida de lead e não vê DM nenhuma.
   data.dms=(data.dms||[]).filter(d=>allowed.has(d.project)&&(a.isOwner||VE_LEADS.includes(a.role)));

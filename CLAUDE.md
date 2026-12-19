@@ -2,6 +2,38 @@
 
 Atualizado em 27/11/2026 (depois da fonte única da duração da call e da leva de dezoito itens).
 
+## Sistema AXO
+
+Este repositório faz parte do sistema AXO. O mapa de todos os projetos, quem
+publica o quê e o que está em aberto vivem em **`guiFln2007/axo-os`**
+(`AXO-MAPA.md`, `ACESSOS.md`, `FILA-GUILHERME.md`).
+
+**Você não publica.** Deploy é decisão do Guilherme, e sai do GitHub — nunca de
+uma pasta local. Seu trabalho termina no push da branch e no PR.
+
+**O banco de verdade é o D1 `nexo-crm`, na Cloudflare, e ele tem a base inteira
+de compradores.** Desenvolva contra o SQLite de `.wrangler/state`, que é o que o
+`npm start` usa. Nunca rode script com `--remote` sem ordem explícita, e cuidado
+com os que mexem nos DOIS bancos — `cadastrar-equipe.mjs` é um deles, e diz isso
+no próprio cabeçalho.
+
+**Print de tela com dado real não entra no repositório**: é a mesma coisa que
+dump de banco, e o `.gitignore` já barra `/auditoria-celular/` e `/e2e/` por
+isso.
+
+A identidade visual da AXO (Obsidian Chrome: preto e prata, azul só como luz)
+está na branch **`axo-ui`**, ainda não aqui. O canônico é o repositório
+`axo-ui`; a cópia fica em `app/axo/` e não se edita. Quem for mexer em cor
+precisa do aviso que já está mais abaixo neste arquivo: **quem manda na paleta é
+o `orbital.css`**, que redefine `.app` inteiro e carrega depois do
+`globals.css`.
+
+O resto deste arquivo é a documentação do projeto — grande, atualizada e cheia
+de armadilha que já custou caro. Leia antes de mexer.
+
+---
+
+
 ## Como rodar
 
     npm start          sobe o CRM compilado em 127.0.0.1:5173 com as credenciais do .dev.vars
@@ -679,7 +711,75 @@ variável publicada por engano, e bate no Worker publicado para conferir que
 lá não há sessão nem cookie. Conferido em 09/12 no próprio servidor local:
 com o host forjado para o domínio publicado, a mesma rota responde 404.
 
+## Pagamentos da equipe (a folha)
+
+A aba com SALÁRIO e CHAVE PIX. É a tela mais sensível do CRM, e a regra de
+acesso mora em **três lugares que param no mesmo ponto**:
+
+1. `lib/telas.ts` — a tela é `soAdmin`, o que fecha o menu E a rota no
+   servidor (`/api/pagamentos` → tela `pagamentos`, 403 antes de a rota rodar);
+2. **`visibleState` APAGA `state.folha`** de quem não administra. Esconder a
+   aba não bastaria: `/api/crm` manda o documento inteiro para o navegador, e
+   quem abrisse as ferramentas leria o Pix de todo mundo. O campo é apagado, e
+   não esvaziado — campo vazio ainda conta que ele existe;
+3. a própria rota confere `podeVerFolha` de novo, porque é ela que carrega o
+   dado.
+
+Gestor **não entra**: gestor cuida de operação, não de folha.
+
+O valor do mês tem duas partes: o **salário fixo** (cadastrado, pode ser zero —
+o closer que vive de comissão) e a **comissão**, que vem de `lib/comissao.ts`,
+a MESMA função do Desempenho. Nada ali recalcula divisão de venda: uma folha
+que discorda do Desempenho é uma conversa difícil com quem trabalhou.
+
+Quem recebe **não é só quem usa o CRM** — o editor e o suporte entram sem
+login, e por isso a pessoa da folha tem id próprio e o vínculo com a conta
+(`memberId`) é opcional. Sem vínculo não há comissão, e a tela diz isso.
+
+**O valor pago é CONGELADO na marcação.** A comissão de um mês aberto ainda
+sobe, e "já pago" não pode crescer sozinho depois de a transferência ter saído.
+
+**Dia 31 em fevereiro paga no último dia**, e não em março: o dia cadastrado é
+uma intenção e o mês decide (`diaDoPagamento`). Sem isso o rollover do `Date`
+jogaria o pagamento para depois do combinado.
+
+O **lembrete por e-mail** (no dia e dois dias antes) nasce DESLIGADO, e a
+migração 3 → 4 o cria assim de propósito: uma feature que estreia mandando
+salário e Pix sozinha no primeiro deploy seria a pior estreia possível. Ele vai
+para os donos — nunca para quem recebe —, com uma chave por pessoa, mês,
+gatilho e destinatário na `email_fila`. No local ele é inerte: sem
+`RESEND_API_KEY`, a mensagem fica na fila e não sai.
+
+O log de auditoria registra O QUE foi feito e por quem, **sem valor e sem Pix**:
+quem lê o log não fica sabendo quanto alguém ganha.
+
 ## No-show: o lead não apareceu
+
+**Desde 09/12 o no-show tem COLUNA PRÓPRIA no quadro**, logo depois de "Call
+agendada" (`noShow` em `STAGES` e `COLUNAS_PIPELINE`). Antes o lead voltava
+para "Marcando call" com uma etiqueta, e `booking` cai na coluna "Em conversa":
+o lead ficava enterrado no meio da primeira coluna, com o horário queimado e
+sem ninguém vendo que havia remarcação esperando.
+
+Entrar na coluna tem DUAS portas, e elas deixam o MESMO estado: o botão
+No-show e arrastar o card para lá. Se o arrasto só trocasse a coluna, o lead
+ficaria em No-show com a call ainda `Agendada`, o horário do closer ocupado e o
+SDR sem aviso — a tela diria uma coisa e a agenda, outra. Sem call agendada, o
+arrasto só muda a etapa: aí não há call para marcar.
+
+Sair da coluna limpa `deal.noShow` (a etiqueta e o desfazer não querem dizer
+nada fora dela) e **remarcar devolve o lead para "Call agendada"**, fechando o
+registro — desfazer, aí, devolveria uma call que foi substituída. A call furada
+continua `No-show` no histórico nos dois casos: ela não aconteceu, e isso é o
+registro.
+
+**A migração mora em `upgradeState`** (`migrarNoShowParaColuna`, schemaVersion
+2 → 3): quem estava em `booking` COM registro de no-show vai para a coluna. Ela
+roda em toda leitura do documento, então a versão publicada migra sozinha na
+primeira vez que alguém abrir o CRM — sem script e sem janela. O critério é
+estreito de propósito: lead que alguém moveu para outra etapa depois de marcar
+fica onde está, porque a intenção de quem mexeu vale mais que a arrumação.
+
 
 O botão vive em quatro lugares — o card do pipeline, o menu dos três pontinhos
 (que é o caminho do celular), a ficha do lead e a lista de calls da Agenda —, e

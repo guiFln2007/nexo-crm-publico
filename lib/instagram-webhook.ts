@@ -42,6 +42,11 @@ async function eventKey(accountId:string,mid:string){
   return `ig:${accountId}:${Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')}`;
 }
 
+/** `message.reply_to.story` da Meta: `{id, url}`. Só o id interessa. */
+const dentro_story=(v:unknown)=>record(v)?(v as Record<string,unknown>).story:undefined;
+const texto_id=(v:unknown)=>record(v)&&typeof (v as Record<string,unknown>).id==='string'
+  ?String((v as Record<string,unknown>).id).slice(0,200):'';
+
 export async function normalizeInstagramWebhook(body:unknown,bindings:InstagramBinding[],now=Date.now()){
   if(!record(body)||body.object!=='instagram'||!Array.isArray(body.entry)||body.entry.length>100)throw new Error('Evento Instagram inválido.');
   const events:(IncomingEvent&{instagramAccountId:string})[]=[];let ignored=0,total=0;
@@ -60,7 +65,18 @@ export async function normalizeInstagramWebhook(body:unknown,bindings:InstagramB
       let message=typeof msg.text==='string'?msg.text.trim():'';
       if(!message&&Array.isArray(msg.attachments)&&msg.attachments.length)message='[Mídia recebida no Instagram. Abra o Instagram para visualizar.]';
       if(!message){ignored++;continue;}
-      events.push({eventId:await eventKey(binding.accountId,msg.mid),channel:'Instagram',externalContactId:`${binding.accountId}:${item.sender.id}`,name:`Contato Instagram · ${item.sender.id.slice(-6)}`,message:message.slice(0,5000),project:binding.project,occurredAt:new Date(timestamp).toISOString(),instagramAccountId:binding.accountId});
+      /* A STORY RESPONDIDA e o REF do link, quando a Meta manda.
+         Os dois campos ja vem no payload de `messages` e eram descartados
+         aqui — o parser so lia texto e anexo. Ler agora custa duas linhas e e
+         o que vai permitir dizer DE QUAL story o lead veio no dia em que o
+         toggle "Permitir acesso a mensagens" for ligado na conta (ver
+         docs/canais-meta.md). Enquanto nao for, os dois vem `undefined` e
+         nada muda. */
+      const storyId=record(msg.reply_to)&&typeof (msg.reply_to as Record<string,unknown>).story==='object'
+        ?texto_id(dentro_story(msg.reply_to)):'';
+      const ref=record(item.referral)&&typeof (item.referral as Record<string,unknown>).ref==='string'
+        ?String((item.referral as Record<string,unknown>).ref).slice(0,200):'';
+      events.push({eventId:await eventKey(binding.accountId,msg.mid),channel:'Instagram',externalContactId:`${binding.accountId}:${item.sender.id}`,name:`Contato Instagram · ${item.sender.id.slice(-6)}`,message:message.slice(0,5000),project:binding.project,occurredAt:new Date(timestamp).toISOString(),instagramAccountId:binding.accountId,...(storyId?{storyId}:{}),...(ref?{ref}:{})});
     }
   }
   return {events,ignored};

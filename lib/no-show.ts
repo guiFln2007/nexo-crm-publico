@@ -13,12 +13,10 @@
 //      do closer só olha `status === 'Agendada'` (ver `visibleState`), o
 //      horário volta a ficar livre sozinho se a call ainda era futura — e se
 //      já passou, não havia o que liberar;
-//   2. o lead volta para `booking` ("Marcando call"), que é a etapa de quem
-//      precisa de call marcada. É a MESMA etapa a que a reunião cancelada já
-//      levava, então o fluxo de remarcação não é novo: é o que já existia.
-//      `booking` cai na coluna "Em conversa" do quadro (`colunaDe`), e é por
-//      isso que a ETIQUETA no card importa — sem ela o lead voltaria para o
-//      meio da primeira coluna sem dizer por quê;
+//   2. o lead vai para a COLUNA No-show (09/12). Antes ele voltava para
+//      `booking`, que cai em "Em conversa" no quadro: ficava enterrado no meio
+//      da primeira coluna, com o horário queimado e sem ninguém ver que havia
+//      remarcação esperando;
 //   3. nada de feedback nem de etapa final. No-show não é call feita (o lead
 //      não foi atendido) nem perda (ninguém disse não) — ver o requisito nas
 //      métricas: ele tem a coluna dele.
@@ -106,4 +104,80 @@ export function noShowDaCall(call: Meeting, deal: Deal | undefined, agora: numbe
   // O que valia antes: cancelada depois da hora, ou perdida por não comparecer.
   if (call.status === "Cancelada" && Date.parse(call.start) < agora) return true;
   return !!deal && deal.stage === "lost" && /comparec|no.?show|sumiu|não apareceu/i.test(deal.lossReason || "");
+}
+
+// ---------------------------------------------------------------------------
+// Há quanto tempo ninguém fala com este lead
+// ---------------------------------------------------------------------------
+//
+// O card na coluna No-show mostra isso ao vivo, porque o custo do no-show não
+// é a call perdida: é o lead esfriando enquanto ninguém remarca. Um número que
+// anda sozinho faz a pergunta que a coluna existe para fazer.
+
+export type Contato = {
+  /** Quando foi. */
+  em: string;
+  /** De onde saiu, para o tooltip dizer — número sem procedência não se audita. */
+  fonte: "mensagem" | "call";
+};
+
+/**
+ * O último contato REAL com o lead.
+ *
+ * Conta mensagem trocada com ele, nos dois sentidos: a que ele mandou e a que
+ * a equipe respondeu. NÃO conta nota interna nem rascunho — escrever um
+ * bilhete para si mesmo não é falar com o lead, e seria a forma mais fácil de
+ * zerar o contador sem ter feito nada.
+ *
+ * Sem mensagem nenhuma, a referência é a CALL QUE ELE FALTOU: é o último
+ * momento em que a equipe esperava por ele, e é dali que o silêncio começa a
+ * contar.
+ */
+export function ultimoContato(
+  deal: { id: string; noShow?: NoShow },
+  mensagens: { dealId: string; at: string; direction: "in" | "out" | "note"; status: string }[],
+): Contato | null {
+  const doLead = mensagens
+    .filter((m) => m.dealId === deal.id && m.direction !== "note" && m.status !== "draft" && m.status !== "note")
+    .sort((a, b) => b.at.localeCompare(a.at));
+  if (doLead[0]) return { em: doLead[0].at, fonte: "mensagem" };
+  if (deal.noShow?.inicioDaCall) return { em: deal.noShow.inicioDaCall, fonte: "call" };
+  return null;
+}
+
+/**
+ * "há 2h 15min", "há 3d 4h", "há 12min".
+ *
+ * Duas casas no máximo: "há 3d 4h 12min" é preciso e ninguém lê. A unidade
+ * menor some quando a maior já passa de um dia, que é quando ela deixa de
+ * mudar a decisão de quem olha.
+ */
+export function desde(em: string, agora: number): string {
+  const ms = Math.max(0, agora - Date.parse(em));
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return "agora";
+  if (min < 60) return `há ${min}min`;
+  const h = Math.floor(min / 60), restoMin = min % 60;
+  if (h < 24) return restoMin ? `há ${h}h ${restoMin}min` : `há ${h}h`;
+  const d = Math.floor(h / 24), restoH = h % 24;
+  return restoH ? `há ${d}d ${restoH}h` : `há ${d}d`;
+}
+
+/** Verde até 2h, amarelo até 24h, vermelho depois. */
+export function urgencia(em: string, agora: number): "ok" | "atencao" | "tarde" {
+  const horas = Math.max(0, agora - Date.parse(em)) / 3_600_000;
+  if (horas < 2) return "ok";
+  if (horas < 24) return "atencao";
+  return "tarde";
+}
+
+/** O que o tooltip diz: de onde veio o horário, e qual é ele. */
+export function origemDoContato(c: Contato, timeZone?: string): string {
+  const quando = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: timeZone || "America/Sao_Paulo",
+    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).format(new Date(c.em));
+  return c.fonte === "mensagem"
+    ? `Última mensagem trocada com o lead, em ${quando}.`
+    : `Não há mensagem registrada. Contando desde a call que ele faltou, em ${quando}.`;
 }

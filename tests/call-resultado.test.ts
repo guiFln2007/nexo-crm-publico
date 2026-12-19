@@ -20,7 +20,7 @@ const resultado=(s:State,id:string,payload:Record<string,unknown>)=>
  mutateState(s,{type:'call.resultado',payload:{dealId:id,...payload}},actor);
 
 test('FUP tem coluna própria no quadro',()=>{
- assert.deepEqual([...COLUNAS_PIPELINE],['conversation','scheduled','callDone','won','lost','followup']);
+ assert.deepEqual([...COLUNAS_PIPELINE],['conversation','scheduled','noShow','callDone','won','lost','followup']);
  assert.equal(colunaDe('followup'),'followup','não cai mais em Call feita');
  assert.equal(colunaDe('booking'),'conversation','marcando call continua em Em conversa');
 });
