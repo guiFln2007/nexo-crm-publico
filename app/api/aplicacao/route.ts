@@ -17,7 +17,6 @@
 // SDRs com um lead que ia ser apagado em seguida. Sem token, o cabeçalho é
 // recusado — não é um jeito de o público calar o aviso.
 import { env } from "cloudflare:workers";
-import { db } from "@/lib/d1";
 import {
   camposDaAplicacao, ETIQUETA_DA_APLICACAO, lerAplicacao, NOME_DO_FORMULARIO, ORIGEM_DA_APLICACAO,
 } from "@/lib/aplicacao";
@@ -26,6 +25,7 @@ import { gravarFormulario } from "@/lib/formulario-gravar";
 import { registrarResposta } from "@/lib/formularios-respostas";
 import { avisarPessoa, pushConfigurado } from "@/lib/push";
 import { normalizarHost } from "@/lib/host";
+import { dentroDoLimite, ipDoPedido } from "@/lib/limite-envios";
 
 export const dynamic = "force-dynamic";
 
@@ -33,27 +33,6 @@ const json = (d: unknown, s = 200) => Response.json(d, { status: s, headers: { "
 
 const LIMITE_POR_HORA = 5;
 const TEMPO_MINIMO_MS = 4000;
-
-async function hashDoIp(ip: string): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`aplicacao:${ip}`));
-  return [...new Uint8Array(bytes)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/** true = pode seguir. Conta o envio na mesma passada. */
-async function dentroDoLimite(ip: string): Promise<boolean> {
-  await db().prepare("CREATE TABLE IF NOT EXISTS aplicacao_envios (chave TEXT NOT NULL, em INTEGER NOT NULL)").run();
-  await db().prepare("CREATE INDEX IF NOT EXISTS aplicacao_envios_chave ON aplicacao_envios (chave, em)").run();
-  const chave = await hashDoIp(ip);
-  const agora = Date.now();
-  const linha = await db().prepare("SELECT COUNT(*) AS n FROM aplicacao_envios WHERE chave = ? AND em > ?")
-    .bind(chave, agora - 3600_000).first<{ n: number }>();
-  if ((linha?.n ?? 0) >= LIMITE_POR_HORA) return false;
-  await db().batch([
-    db().prepare("INSERT INTO aplicacao_envios (chave, em) VALUES (?, ?)").bind(chave, agora),
-    db().prepare("DELETE FROM aplicacao_envios WHERE em < ?").bind(agora - 86400_000),
-  ]);
-  return true;
-}
 
 export async function POST(request: Request) {
   const texto = await request.text();
@@ -81,8 +60,7 @@ export async function POST(request: Request) {
   const tempo = typeof corpo.t === "number" ? corpo.t : 0;
   if (isca || tempo < TEMPO_MINIMO_MS) return json({ ok: true });
 
-  const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!(await dentroDoLimite(ip))) {
+  if (!(await dentroDoLimite("aplicacao", ipDoPedido(request), LIMITE_POR_HORA))) {
     return json({ error: "Muitos envios seguidos. Tente de novo em uma hora ou chame no Instagram." }, 429);
   }
 

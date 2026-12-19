@@ -88,6 +88,21 @@ e a versão antiga responde 500 em `/api/crm`.
 
 Sem R2 (não habilitado na conta): anexo de arquivo não funciona no publicado.
 
+## Recrutamento: /vagas e a base Candidatos
+
+`/vagas` é a página pública de candidatura para SDR e Closer, no visual da
+`/aplicacao` (o `<style>` dela é injetado em `app/vagas/route.ts`). As
+perguntas moram em `lib/vagas.ts` e valem nas duas pontas: a página e a
+validação de `/api/vagas`. **Candidato NÃO é lead**: vai para a tabela
+`candidatos` do D1 (`lib/candidatos.ts`), fora do documento do CRM, do pipeline
+e das métricas de venda. Só dono e Administrador veem (`/api/candidatos` exige
+`ehAdmin`; o Gestor passa pelo gate da tela e para na rota). O aviso no celular
+vai para os mesmos. Travas: isca, tempo mínimo de 8 s, Origin e 5 envios por
+hora por IP (`lib/limite-envios.ts`, o mesmo da `/aplicacao`).
+
+    node scripts/teste-no-ar-vagas.mjs --local --base=http://127.0.0.1:5173
+    FORM_TOKEN_FILE=<arquivo> node scripts/teste-no-ar-vagas.mjs
+
 ## Status, 21/11
 
 **O histórico inteiro das plataformas foi conferido contra o banco em 20/11**

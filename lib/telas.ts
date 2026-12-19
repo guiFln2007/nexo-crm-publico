@@ -111,6 +111,8 @@ const ROTAS: [string, Tela][] = [
   ["/api/desempenho", "experiments"],
   ["/api/compradores", "compradores"],
   ["/api/formularios", "forms"],
+  // Candidatos: o gate da tela deixa o Gestor passar, a rota exige admin.
+  ["/api/candidatos", "forms"],
   ["/api/instagram/enviar", "inbox"],
   ["/api/ia", "admin"],
   ["/api/metricas", "metricas"],
