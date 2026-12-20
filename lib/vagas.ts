@@ -67,7 +67,7 @@ export const PERGUNTAS_DAS_VAGAS: PerguntaDaVaga[] = [
   // Closer
   { id: "calls_semana", vagas: SO_CLOSER, t: "Quantas calls de venda você fazia por semana?", k: "one", o: ["Nunca fiz calls de venda", "Até 10", "De 11 a 20", "De 21 a 40", "Mais de 40"] },
   { id: "ticket", vagas: SO_CLOSER, t: "Qual foi o maior ticket que você já vendeu e qual era o seu ticket médio?", k: "text", ph: "Ex.: maior R$ 12.000, médio R$ 3.000" },
-  { id: "taxa_fechamento", vagas: SO_CLOSER, t: "Qual era a sua taxa de fechamento em call?", k: "one", o: ["Ainda não tenho esse número", "Até 10%", "De 11% a 20%", "De 21% a 30%", "Mais de 30%"] },
+  { id: "taxa_fechamento", vagas: SO_CLOSER, t: "Qual era a sua taxa de fechamento em call?", k: "one", o: ["Ainda não tenho esse número", "Até 20%", "De 21% a 40%", "De 41% a 60%", "De 61% a 80%", "Mais de 80%"] },
   { id: "crm", t: "Você já usou CRM?", k: "one", o: ["Sim", "Não"] },
   { id: "resultado", vagas: SO_SDR, t: "Qual foi o seu melhor resultado em vendas ou atendimento?", k: "area", min: 20, h: "Use números se tiver: agendamentos, comparecimento, conversão ou vendas. Se está começando, conte um resultado de outra área." },
   { id: "resposta", vagas: SO_SDR, t: "O que você responderia para este lead?", k: "area", min: 20, c: "“Oi, vi o anúncio da mentoria. Quanto custa?”", h: "Escreva a mensagem exatamente como enviaria no WhatsApp." },
